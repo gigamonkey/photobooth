@@ -1,0 +1,12 @@
+node_modules
+dist
+data
+data-smoke
+.git
+.env
+.env.local
+*.log
+.DS_Store
+plans
+README.md
+.smoke-server.ts

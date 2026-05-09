@@ -1,0 +1,12 @@
+<li class="photo-thumb" id="photo-<%= photo.id %>">
+  <img src="/photos/<%= photo.filename %>" alt="photo" loading="lazy" />
+  <% if (canDelete) { %>
+    <button
+      class="btn delete"
+      hx-delete="/photos/<%= photo.id %>"
+      hx-target="#photo-<%= photo.id %>"
+      hx-swap="outerHTML"
+      hx-confirm="Delete this photo?"
+    >Delete</button>
+  <% } %>
+</li>

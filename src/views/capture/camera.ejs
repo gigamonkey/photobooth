@@ -1,0 +1,44 @@
+<% const isWrapped = typeof locals.wrapped === 'undefined' ? true : locals.wrapped; %>
+<% if (isWrapped) { %>
+  <%- include('../partials/header', { title: 'Photobooth — Take a Photo' }) %>
+<% } %>
+
+<section class="camera" id="capture-section">
+  <h1>Hi, <%= preferredName %>!</h1>
+  <p class="subtle"><%= email %></p>
+
+  <div id="camera-stage" data-state="idle">
+    <video id="preview" autoplay playsinline muted></video>
+    <canvas id="canvas" hidden></canvas>
+    <img id="captured" alt="captured photo" hidden />
+    <div id="countdown" hidden></div>
+  </div>
+
+  <div id="camera-controls">
+    <button id="start-btn" class="btn primary">Start camera</button>
+    <button id="capture-btn" class="btn primary" hidden>Take photo</button>
+    <button id="retake-btn" class="btn" hidden>Retake</button>
+    <button id="save-btn" class="btn primary" hidden>Save</button>
+  </div>
+
+  <div id="camera-error" class="error" hidden></div>
+
+  <% if (photos && photos.length) { %>
+    <h2>Your photos</h2>
+    <ul id="user-photos" class="photo-grid">
+      <% for (const p of photos) { %>
+        <%- include('../partials/photo-thumb', { photo: p, canDelete: true }) %>
+      <% } %>
+    </ul>
+  <% } %>
+
+  <form action="/auth/logout" method="post" class="inline">
+    <button type="submit" class="btn link">Sign out</button>
+  </form>
+</section>
+
+<script src="/camera.js" defer></script>
+
+<% if (isWrapped) { %>
+  <%- include('../partials/footer') %>
+<% } %>

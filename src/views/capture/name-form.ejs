@@ -1,0 +1,28 @@
+<% const isWrapped = typeof locals.wrapped === 'undefined' ? true : locals.wrapped; %>
+<% if (isWrapped) { %>
+  <%- include('../partials/header', { title: 'Photobooth — Welcome' }) %>
+<% } %>
+
+<section class="name-form" id="capture-section">
+  <h1>Welcome, <%= email %></h1>
+  <p>What name should we put on your photo?</p>
+  <form hx-post="/profile" hx-target="#capture-section" hx-swap="outerHTML">
+    <input
+      type="text"
+      name="preferred_name"
+      placeholder="Your preferred name"
+      required
+      autofocus
+      maxlength="80"
+      value="<%= preferredName || '' %>"
+    />
+    <button type="submit" class="btn primary">Continue</button>
+  </form>
+  <form action="/auth/logout" method="post" class="inline">
+    <button type="submit" class="btn link">Sign out</button>
+  </form>
+</section>
+
+<% if (isWrapped) { %>
+  <%- include('../partials/footer') %>
+<% } %>

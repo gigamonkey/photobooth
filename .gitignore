@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+data-smoke/
+.env
+.env.local
+*.log
+.DS_Store
+.claude/settings.local.json
+.smoke-server.ts
