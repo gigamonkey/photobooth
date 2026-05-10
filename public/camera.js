@@ -14,6 +14,10 @@
   const viewport = document.getElementById("camera-viewport");
   const countdown = document.getElementById("countdown");
 
+  const nameDisplay = document.getElementById("name-display");
+  const editNameBtn = document.getElementById("edit-name-btn");
+  const nameInput = document.getElementById("name-input");
+
   const prevBtn = document.getElementById("prev-btn");
   const nextBtn = document.getElementById("next-btn");
   const actionBtn = document.getElementById("action-btn");
@@ -468,6 +472,61 @@
     recomputeStageSize();
     clamp();
     applyTransform();
+  });
+
+  // ── Name editing ───────────────────────────────────────────────────────
+  function startEditName() {
+    nameInput.value = nameDisplay.textContent.trim();
+    nameDisplay.hidden = true;
+    editNameBtn.hidden = true;
+    nameInput.hidden = false;
+    nameInput.focus();
+    nameInput.select();
+  }
+
+  function endEditName() {
+    nameDisplay.hidden = false;
+    editNameBtn.hidden = false;
+    nameInput.hidden = true;
+  }
+
+  async function saveName() {
+    const newName = nameInput.value.trim();
+    if (!newName || newName === nameDisplay.textContent.trim()) {
+      endEditName();
+      return;
+    }
+    const body = new URLSearchParams({ preferred_name: newName }).toString();
+    try {
+      const resp = await fetch("/profile", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Accept": "application/json",
+        },
+        body,
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        nameDisplay.textContent = data.preferred_name;
+      } else {
+        showError("Could not save name.");
+      }
+    } catch {
+      showError("Could not save name.");
+    } finally {
+      endEditName();
+    }
+  }
+
+  editNameBtn.addEventListener("click", startEditName);
+  nameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); saveName(); }
+    else if (e.key === "Escape") { e.preventDefault(); endEditName(); }
+  });
+  // Clicking away cancels the edit (saves only on Enter).
+  nameInput.addEventListener("blur", () => {
+    if (!nameInput.hidden) endEditName();
   });
 
   // ── Boot ───────────────────────────────────────────────────────────────

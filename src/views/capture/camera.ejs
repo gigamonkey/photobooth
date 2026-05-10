@@ -6,11 +6,28 @@
 <section id="capture-section">
   <div id="user-bar">
     <span class="subtle"><%= email %></span>
-    <form action="/auth/logout" method="post" class="inline">
-      <button type="submit" class="btn link">Sign out</button>
-    </form>
+    <div class="user-bar-actions">
+      <a href="/qr" class="btn link qr-link" aria-label="QR code">
+        <i class="bi bi-qr-code" aria-hidden="true"></i>
+      </a>
+      <form action="/auth/logout" method="post" class="inline">
+        <button type="submit" class="btn link">Sign out</button>
+      </form>
+    </div>
   </div>
-  <h1 class="page-title"><%= preferredName %></h1>
+  <div id="title-row">
+    <h1 class="page-title" id="name-display"><%= preferredName %></h1>
+    <button id="edit-name-btn" class="title-btn" type="button" aria-label="edit name">
+      <i class="bi bi-pencil" aria-hidden="true"></i>
+    </button>
+    <input
+      type="text"
+      id="name-input"
+      maxlength="80"
+      placeholder="Your name"
+      hidden
+    />
+  </div>
   <p class="subtle" id="camera-hint" hidden>
     Drag to position. Scroll or pinch to zoom.
   </p>

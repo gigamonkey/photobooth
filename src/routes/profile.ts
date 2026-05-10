@@ -14,6 +14,10 @@ profileRouter.post("/profile", requireAuth, (req, res) => {
   db.setPreferredName({ id: user.id, preferred_name: name });
   user.preferred_name = name;
 
+  if (req.accepts(["html", "json"]) === "json") {
+    return res.json({ preferred_name: name });
+  }
+
   const photos = db.listPhotosByUser({ user_id: user.id });
   res.render("capture/camera", {
     email: user.email,
