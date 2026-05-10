@@ -9,8 +9,6 @@
   const viewport = document.getElementById("camera-viewport");
   const captureBtn = document.getElementById("capture-btn");
   const retryBtn = document.getElementById("retry-btn");
-  const zoomInBtn = document.getElementById("zoom-in-btn");
-  const zoomOutBtn = document.getElementById("zoom-out-btn");
   const errorBox = document.getElementById("camera-error");
 
   const VIEW_W = 172;
@@ -32,8 +30,6 @@
     countdown.hidden = state !== "countdown";
     status.hidden = state !== "loading";
     captureBtn.hidden = state !== "live";
-    zoomInBtn.hidden = state !== "live";
-    zoomOutBtn.hidden = state !== "live";
     retryBtn.hidden = state !== "error";
   }
 
@@ -170,13 +166,6 @@
     // Pivot zoom on the viewport center, not the cursor.
     setScalePivot(scale * factor, stageW / 2, stageH / 2);
   }, { passive: false });
-
-  zoomInBtn.addEventListener("click", () => {
-    setScalePivot(scale * 1.2, stageW / 2, stageH / 2);
-  });
-  zoomOutBtn.addEventListener("click", () => {
-    setScalePivot(scale / 1.2, stageW / 2, stageH / 2);
-  });
 
   async function startCamera() {
     clearError();

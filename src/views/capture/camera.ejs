@@ -7,8 +7,7 @@
   <h1>Hi, <%= preferredName %>!</h1>
   <p class="subtle"><%= email %></p>
   <p class="subtle">
-    Drag to position. Scroll, pinch, or use &minus;/+ to zoom.
-    The bright rectangle is what gets saved.
+    Drag to position. Scroll or pinch to zoom.
   </p>
 
   <div id="camera-stage" data-state="loading">
@@ -17,15 +16,13 @@
     <div id="camera-status">Starting camera…</div>
     <div id="camera-viewport" hidden></div>
     <div id="countdown" hidden></div>
-    <button id="capture-btn" class="capture-btn" type="button" aria-label="take photo" hidden>
-      <i class="bi bi-camera-fill" aria-hidden="true"></i>
-    </button>
   </div>
 
   <div id="camera-controls">
-    <button id="zoom-out-btn" class="btn" type="button" aria-label="zoom out" hidden>&minus;</button>
-    <button id="zoom-in-btn"  class="btn" type="button" aria-label="zoom in"  hidden>+</button>
-    <button id="retry-btn"    class="btn primary" type="button" hidden>Try again</button>
+    <button id="capture-btn" class="capture-btn" type="button" aria-label="take photo" hidden>
+      <i class="bi bi-camera-fill" aria-hidden="true"></i>
+    </button>
+    <button id="retry-btn" class="btn primary" type="button" hidden>Try again</button>
   </div>
 
   <div id="camera-error" class="error" hidden></div>
