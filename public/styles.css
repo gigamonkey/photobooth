@@ -40,6 +40,19 @@ p  { margin: 0.5rem 0; }
 .error  { color: var(--danger); }
 .inline { display: inline; }
 
+#user-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+#user-bar .btn.link { padding: 0; }
+h1.page-title {
+  text-align: center;
+  margin-top: 0.25rem;
+}
+
 input[type="text"] {
   display: block;
   width: 100%;
@@ -59,7 +72,6 @@ input[type="text"]:focus {
 .btn {
   display: inline-block;
   padding: 0.75rem 1.25rem;
-  font-size: 1rem;
   font-weight: 500;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -85,7 +97,15 @@ input[type="text"]:focus {
 .btn.link:hover { color: var(--fg); background: transparent; }
 .btn.delete { background: var(--danger); border-color: var(--danger); color: white; }
 
-#camera-stage {
+#frame-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+#frame {
   position: relative;
   /* Width and height are computed from the same three constraints so they
      stay in the --image-width : --image-height ratio. (We don't use
@@ -93,20 +113,86 @@ input[type="text"]:focus {
   --stage-width: min(
     calc(var(--image-width) * var(--display-scale)),
     calc((100svh - var(--camera-chrome-space)) * var(--image-width) / var(--image-height)),
-    calc(100vw - 2rem)
+    calc(100vw - 5rem)
   );
   width: var(--stage-width);
   height: calc(var(--stage-width) * var(--image-height) / var(--image-width));
   background: #000;
   border-radius: 6px;
   overflow: hidden;
-  margin: 1rem auto;
-  touch-action: none;
+  flex-shrink: 0;
   user-select: none;
   -webkit-user-select: none;
+}
+#frame[data-mode="camera"][data-state="live"],
+#frame[data-mode="camera"][data-state="countdown"] {
+  touch-action: none;
   cursor: grab;
 }
-#camera-stage:active { cursor: grabbing; }
+#frame[data-mode="camera"][data-state="live"]:active,
+#frame[data-mode="camera"][data-state="countdown"]:active {
+  cursor: grabbing;
+}
+#frame.is-current {
+  outline: 3px solid #ffd84d;
+  outline-offset: -3px;
+}
+
+#carousel-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  -webkit-user-drag: none;
+}
+
+.frame-btn {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  cursor: pointer;
+  z-index: 3;
+}
+.frame-btn.star { top: 0.5rem; left: 0.5rem; color: rgba(255, 255, 255, 0.85); }
+.frame-btn.star:hover { color: #ffd84d; }
+.frame-btn.star.active { color: #ffd84d; }
+.frame-btn.delete { top: 0.5rem; right: 0.5rem; }
+.frame-btn.delete:hover { background: var(--danger); }
+
+.nav-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: #1a1f26;
+  color: var(--fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.nav-btn:hover { background: #232830; }
+.nav-btn:active { background: #2a3038; }
+
+@media (max-width: 480px) {
+  .nav-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+  }
+}
 #preview {
   position: absolute;
   top: 0;
@@ -223,10 +309,11 @@ input[type="text"]:focus {
   outline-offset: -3px;
 }
 
-#camera-controls {
+#action-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  align-items: center;
   justify-content: center;
   margin: 0.5rem 0 1rem;
 }

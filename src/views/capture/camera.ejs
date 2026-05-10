@@ -1,46 +1,58 @@
 <% const isWrapped = typeof locals.wrapped === 'undefined' ? true : locals.wrapped; %>
 <% if (isWrapped) { %>
-  <%- include('../partials/header', { title: 'Photobooth — Take a Photo' }) %>
+  <%- include('../partials/header', { title: 'Photobooth' }) %>
 <% } %>
 
-<section class="camera" id="capture-section">
-  <h1><%= preferredName %></h1>
-  <p class="subtle"><%= email %></p>
-  <p class="subtle">
+<section id="capture-section">
+  <div id="user-bar">
+    <span class="subtle"><%= email %></span>
+    <form action="/auth/logout" method="post" class="inline">
+      <button type="submit" class="btn link">Sign out</button>
+    </form>
+  </div>
+  <h1 class="page-title"><%= preferredName %></h1>
+  <p class="subtle" id="camera-hint" hidden>
     Drag to position. Scroll or pinch to zoom.
   </p>
 
-  <div id="camera-stage" data-state="loading">
-    <video id="preview" autoplay playsinline muted hidden></video>
-    <canvas id="canvas" hidden></canvas>
-    <div id="camera-status">Starting camera…</div>
-    <div id="camera-viewport" hidden></div>
-    <div id="countdown" hidden></div>
+  <div id="frame-row">
+    <button id="prev-btn" class="nav-btn" type="button" aria-label="previous photo" hidden>
+      <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    </button>
+
+    <div id="frame" data-mode="carousel" data-state="idle">
+      <img id="carousel-image" alt="your photo" hidden />
+      <button id="star-btn" class="frame-btn star" type="button" aria-label="toggle as current photo" hidden>
+        <i id="star-icon" class="bi bi-star" aria-hidden="true"></i>
+      </button>
+      <button id="delete-btn" class="frame-btn delete" type="button" aria-label="delete photo" hidden>
+        <i class="bi bi-trash" aria-hidden="true"></i>
+      </button>
+
+      <video id="preview" autoplay playsinline muted hidden></video>
+      <canvas id="canvas" hidden></canvas>
+      <div id="camera-status" hidden>Starting camera…</div>
+      <div id="camera-viewport" hidden></div>
+      <div id="countdown" hidden></div>
+    </div>
+
+    <button id="next-btn" class="nav-btn" type="button" aria-label="next photo" hidden>
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
   </div>
 
-  <div id="camera-controls">
-    <button id="capture-btn" class="capture-btn" type="button" aria-label="take photo" hidden>
-      <i class="bi bi-camera-fill" aria-hidden="true"></i>
+  <div id="action-controls">
+    <button id="back-btn" class="btn link" type="button" hidden>Cancel</button>
+    <button id="action-btn" class="capture-btn" type="button" aria-label="take a new photo">
+      <i id="action-icon" class="bi bi-plus-lg" aria-hidden="true"></i>
     </button>
     <button id="retry-btn" class="btn primary" type="button" hidden>Try again</button>
   </div>
 
   <div id="camera-error" class="error" hidden></div>
-
-  <% if (photos && photos.length) { %>
-    <h2>Your photos</h2>
-    <%- include('../partials/photo-list', {
-      photos,
-      canDelete: true,
-      canSetCurrent: true,
-    }) %>
-  <% } %>
-
-  <form action="/auth/logout" method="post" class="inline">
-    <button type="submit" class="btn link">Sign out</button>
-  </form>
 </section>
 
+<script id="initial-photos" type="application/json"><%- JSON.stringify(photos || []) %></script>
 <script src="/camera.js" defer></script>
 
 <% if (isWrapped) { %>

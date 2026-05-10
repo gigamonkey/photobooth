@@ -178,31 +178,28 @@ async function run() {
     r.status === 200 && body.includes("Alice Test")
   );
 
-  // Home page should now show camera UI
+  // Home page should now show the capture section (carousel/camera UI)
   r = await aFetch(`${BASE}/`);
   body = await r.text();
-  check("alice: home renders camera", body.includes("bi-camera-fill"));
+  check(
+    "alice: home renders capture section",
+    body.includes('id="capture-section"') &&
+      body.includes('id="initial-photos"')
+  );
 
   // Upload a fake jpeg
   const fakeJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array(200).fill(0), 0xff, 0xd9]);
   const fd = new FormData();
   fd.append("photo", new Blob([fakeJpeg], { type: "image/jpeg" }), "test.jpg");
   r = await aFetch(`${BASE}/photo`, { method: "POST", body: fd });
-  body = await r.text();
+  let photo1: { id: number; filename: string } = { id: 0, filename: "" };
+  if (r.ok) photo1 = await r.json();
   check(
-    "alice: photo POST returns thumb",
-    r.status === 200 && body.includes('class="photo-thumb"')
+    "alice: photo POST returns JSON photo record",
+    r.status === 200 && typeof photo1.id === "number" && typeof photo1.filename === "string"
   );
-
-  // Extract photo id from thumb HTML
-  const idMatch = body.match(/id="photo-(\d+)"/);
-  if (!idMatch) {
-    check("alice: extract photo id", false);
-    return;
-  }
-  const photoId = idMatch[1];
-  const filenameMatch = body.match(/src="\/photos\/([^"]+)"/);
-  const filename = filenameMatch![1];
+  const photoId = String(photo1.id);
+  const filename = photo1.filename;
 
   // Fetch the photo back
   r = await aFetch(`${BASE}/photos/${filename}`);
@@ -211,44 +208,44 @@ async function run() {
     r.status === 200 && r.headers.get("content-type")?.includes("image")
   );
 
+  // After uploading, the photo's filename should be in initial-photos JSON.
+  r = await aFetch(`${BASE}/`);
+  body = await r.text();
+  check(
+    "alice: home embeds uploaded photo in initial-photos",
+    body.includes(filename)
+  );
+
   // Upload a second photo so we can test current-photo switching
   const fd2 = new FormData();
   fd2.append("photo", new Blob([fakeJpeg], { type: "image/jpeg" }), "test2.jpg");
   r = await aFetch(`${BASE}/photo`, { method: "POST", body: fd2 });
-  body = await r.text();
-  const idMatch2 = body.match(/id="photo-(\d+)"/);
-  const photoId2 = idMatch2![1];
+  const photo2: { id: number; filename: string } = await r.json();
+  const photoId2 = String(photo2.id);
 
   // ── Current photo: set, switch, unset ───────────────────────────
   r = await aFetch(`${BASE}/photos/${photoId}/current`, { method: "POST" });
-  body = await r.text();
+  let curResp: { current_photo_id: number | null } = { current_photo_id: null };
+  if (r.ok) curResp = await r.json();
   check(
-    "alice: setting current returns updated grid",
-    r.status === 200 && body.includes(`id="photo-${photoId}"`)
-  );
-  check(
-    "alice: photo 1 is now current",
-    new RegExp(`photo-thumb current"[^>]*id="photo-${photoId}"`).test(body)
+    "alice: setting current returns JSON current_photo_id",
+    r.status === 200 && curResp.current_photo_id === photo1.id
   );
 
   // Switch current to photo 2
   r = await aFetch(`${BASE}/photos/${photoId2}/current`, { method: "POST" });
-  body = await r.text();
+  curResp = await r.json();
   check(
-    "alice: switching current marks new photo current",
-    new RegExp(`photo-thumb current"[^>]*id="photo-${photoId2}"`).test(body)
-  );
-  check(
-    "alice: previous current is no longer current",
-    !new RegExp(`photo-thumb current"[^>]*id="photo-${photoId}"`).test(body)
+    "alice: switching current updates current_photo_id",
+    curResp.current_photo_id === photo2.id
   );
 
   // Toggle photo 2 off
   r = await aFetch(`${BASE}/photos/${photoId2}/current`, { method: "POST" });
-  body = await r.text();
+  curResp = await r.json();
   check(
     "alice: toggling off clears current",
-    !body.includes('class="photo-thumb current"')
+    curResp.current_photo_id === null
   );
 
   // Re-set photo 1 as current so the admin download manifest has is_current=true

@@ -1,51 +1,238 @@
 (function () {
-  const stage = document.getElementById("camera-stage");
-  if (!stage) return;
+  // ── DOM ────────────────────────────────────────────────────────────────
+  const frame = document.getElementById("frame");
+  if (!frame) return;
+
+  const carouselImage = document.getElementById("carousel-image");
+  const starBtn = document.getElementById("star-btn");
+  const starIcon = document.getElementById("star-icon");
+  const deleteBtn = document.getElementById("delete-btn");
 
   const video = document.getElementById("preview");
   const canvas = document.getElementById("canvas");
-  const countdown = document.getElementById("countdown");
-  const status = document.getElementById("camera-status");
+  const cameraStatus = document.getElementById("camera-status");
   const viewport = document.getElementById("camera-viewport");
-  const captureBtn = document.getElementById("capture-btn");
+  const countdown = document.getElementById("countdown");
+
+  const prevBtn = document.getElementById("prev-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const actionBtn = document.getElementById("action-btn");
+  const actionIcon = document.getElementById("action-icon");
+  const backBtn = document.getElementById("back-btn");
   const retryBtn = document.getElementById("retry-btn");
+  const cameraHint = document.getElementById("camera-hint");
   const errorBox = document.getElementById("camera-error");
 
-  // Saved-image (canvas) dimensions. Independent of the on-screen viewport
-  // size — the stage and viewport may be rendered larger via CSS scale.
+  // ── Constants ──────────────────────────────────────────────────────────
   const OUTPUT_W = 172;
   const OUTPUT_H = 288;
+  const maxScale = 8;
 
+  // ── State ──────────────────────────────────────────────────────────────
+  // Initial photo list comes from the server, newest first.
+  let photos = (() => {
+    try {
+      return JSON.parse(document.getElementById("initial-photos").textContent);
+    } catch {
+      return [];
+    }
+  })();
+
+  // 'carousel' or 'camera'
+  let mode = photos.length > 0 ? "carousel" : "camera";
+
+  // Carousel state
+  let carouselIndex = (() => {
+    const i = photos.findIndex((p) => p.is_current);
+    return i >= 0 ? i : 0;
+  })();
+
+  // Camera state: "idle" | "loading" | "live" | "countdown" | "error"
+  let cameraState = "idle";
+
+  // Camera transform / video metadata
   let stream = null;
   let videoW = 0, videoH = 0;
   let stageW = 0, stageH = 0;
   let viewW = 0, viewH = 0;
   let scale = 1, minScale = 1;
-  const maxScale = 8;
   let tx = 0, ty = 0;
 
-  // States: "loading" | "live" | "countdown" | "error"
-  function setState(state) {
-    stage.dataset.state = state;
-    const isFraming = state === "live" || state === "countdown";
-    video.hidden = !isFraming;
-    viewport.hidden = !isFraming;
-    countdown.hidden = state !== "countdown";
-    status.hidden = state !== "loading";
-    captureBtn.hidden = state !== "live";
-    retryBtn.hidden = state !== "error";
-  }
-
+  // ── Error handling ─────────────────────────────────────────────────────
   function showError(msg) {
     errorBox.hidden = false;
     errorBox.textContent = msg;
-    setState("error");
   }
   function clearError() {
     errorBox.hidden = true;
     errorBox.textContent = "";
   }
 
+  // ── Render ─────────────────────────────────────────────────────────────
+  function currentPhoto() {
+    return photos[carouselIndex];
+  }
+
+  function render() {
+    frame.dataset.mode = mode;
+    frame.dataset.state = cameraState;
+
+    const isCarousel = mode === "carousel";
+    const inCameraLoad = mode === "camera" && cameraState === "loading";
+    const inCameraLive = mode === "camera" && (cameraState === "live" || cameraState === "countdown");
+    const inCameraError = mode === "camera" && cameraState === "error";
+
+    // Carousel pieces
+    const p = isCarousel ? currentPhoto() : null;
+    carouselImage.hidden = !p;
+    starBtn.hidden = !p;
+    deleteBtn.hidden = !p;
+    if (p) {
+      const targetSrc = `/photos/${p.filename}`;
+      if (carouselImage.getAttribute("src") !== targetSrc) {
+        carouselImage.src = targetSrc;
+      }
+      if (p.is_current) {
+        starIcon.className = "bi bi-star-fill";
+        starBtn.classList.add("active");
+        frame.classList.add("is-current");
+      } else {
+        starIcon.className = "bi bi-star";
+        starBtn.classList.remove("active");
+        frame.classList.remove("is-current");
+      }
+    } else {
+      frame.classList.remove("is-current");
+    }
+
+    // Navigation arrows: only when in carousel and more than one photo
+    const showNav = isCarousel && photos.length > 1;
+    prevBtn.hidden = !showNav;
+    nextBtn.hidden = !showNav;
+
+    // Camera pieces
+    video.hidden = !inCameraLive;
+    viewport.hidden = !inCameraLive;
+    cameraStatus.hidden = !inCameraLoad;
+    countdown.hidden = !(mode === "camera" && cameraState === "countdown");
+
+    // Action button: + in carousel mode, camera icon in camera/live mode.
+    // In other camera states (loading/error) we don't show the capture button.
+    if (isCarousel) {
+      actionIcon.className = "bi bi-plus-lg";
+      actionBtn.hidden = false;
+      actionBtn.setAttribute("aria-label", "take a new photo");
+    } else if (cameraState === "live") {
+      actionIcon.className = "bi bi-camera-fill";
+      actionBtn.hidden = false;
+      actionBtn.setAttribute("aria-label", "take photo");
+    } else {
+      actionBtn.hidden = true;
+    }
+
+    // Back button: only in camera mode when there are photos to return to.
+    backBtn.hidden = !(mode === "camera" && photos.length > 0 && cameraState !== "countdown");
+    retryBtn.hidden = !inCameraError;
+    cameraHint.hidden = !inCameraLive;
+  }
+
+  // ── Carousel navigation ────────────────────────────────────────────────
+  function nav(delta) {
+    if (photos.length === 0) return;
+    carouselIndex = (carouselIndex + delta + photos.length) % photos.length;
+    render();
+  }
+  prevBtn.addEventListener("click", () => nav(-1));
+  nextBtn.addEventListener("click", () => nav(1));
+
+  // Keyboard arrows
+  document.addEventListener("keydown", (e) => {
+    if (mode !== "carousel") return;
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); nav(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); nav(1); }
+  });
+
+  // Touch swipe on the carousel image
+  let swipeStart = null;
+  carouselImage.addEventListener("pointerdown", (e) => {
+    if (mode !== "carousel") return;
+    swipeStart = { x: e.clientX, y: e.clientY, pid: e.pointerId };
+    try { carouselImage.setPointerCapture(e.pointerId); } catch {}
+  });
+  carouselImage.addEventListener("pointerup", (e) => {
+    if (!swipeStart || swipeStart.pid !== e.pointerId) return;
+    const dx = e.clientX - swipeStart.x;
+    const dy = e.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      nav(dx < 0 ? 1 : -1);
+    }
+  });
+  carouselImage.addEventListener("pointercancel", () => { swipeStart = null; });
+
+  // ── Carousel actions ───────────────────────────────────────────────────
+  starBtn.addEventListener("click", async () => {
+    const p = currentPhoto();
+    if (!p) return;
+    starBtn.disabled = true;
+    try {
+      const resp = await fetch(`/photos/${p.id}/current`, { method: "POST" });
+      if (!resp.ok) { showError("Could not update current photo."); return; }
+      const data = await resp.json();
+      const currentId = data.current_photo_id;
+      for (const photo of photos) {
+        photo.is_current = photo.id === currentId ? 1 : 0;
+      }
+      render();
+    } finally {
+      starBtn.disabled = false;
+    }
+  });
+
+  deleteBtn.addEventListener("click", async () => {
+    const p = currentPhoto();
+    if (!p) return;
+    if (!confirm("Delete this photo?")) return;
+    deleteBtn.disabled = true;
+    try {
+      const resp = await fetch(`/photos/${p.id}`, { method: "DELETE" });
+      if (!resp.ok) { showError("Could not delete photo."); return; }
+      photos.splice(carouselIndex, 1);
+      if (carouselIndex >= photos.length) carouselIndex = Math.max(0, photos.length - 1);
+      if (photos.length === 0) {
+        // Drop into camera mode automatically.
+        mode = "camera";
+        await startCamera();
+      } else {
+        render();
+      }
+    } finally {
+      deleteBtn.disabled = false;
+    }
+  });
+
+  // ── Mode switches ──────────────────────────────────────────────────────
+  actionBtn.addEventListener("click", async () => {
+    if (mode === "carousel") {
+      mode = "camera";
+      render();
+      await startCamera();
+    } else if (mode === "camera" && cameraState === "live") {
+      await takeAndSave();
+    }
+  });
+
+  backBtn.addEventListener("click", () => {
+    stopCamera();
+    mode = "carousel";
+    cameraState = "idle";
+    render();
+  });
+
+  retryBtn.addEventListener("click", () => { startCamera(); });
+
+  // ── Camera: pan / zoom / capture ───────────────────────────────────────
   function viewportRect() {
     return {
       x: (stageW - viewW) / 2,
@@ -72,7 +259,7 @@
   }
 
   function recomputeStageSize() {
-    const sr = stage.getBoundingClientRect();
+    const sr = frame.getBoundingClientRect();
     stageW = sr.width;
     stageH = sr.height;
     const vr = viewport.getBoundingClientRect();
@@ -105,36 +292,32 @@
     applyTransform();
   }
 
-  // Pointer events: drag to pan, two-pointer pinch to zoom
+  // Pointer events: drag to pan, two-pointer pinch to zoom.
   let drag = null;
   const activePointers = new Map();
   let pinch = null;
-
   function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
-  stage.addEventListener("pointerdown", (e) => {
-    if (stage.dataset.state !== "live") return;
+  frame.addEventListener("pointerdown", (e) => {
+    if (mode !== "camera" || cameraState !== "live") return;
     if (e.target.closest("button, a")) return;
     e.preventDefault();
-    const r = stage.getBoundingClientRect();
+    const r = frame.getBoundingClientRect();
     const p = { x: e.clientX - r.left, y: e.clientY - r.top };
     activePointers.set(e.pointerId, p);
     if (activePointers.size === 1) {
       drag = { x: p.x, y: p.y, startTx: tx, startTy: ty };
-      try { stage.setPointerCapture(e.pointerId); } catch {}
+      try { frame.setPointerCapture(e.pointerId); } catch {}
     } else if (activePointers.size === 2) {
       drag = null;
       const [a, b] = [...activePointers.values()];
-      pinch = {
-        startDist: distance(a, b),
-        startScale: scale,
-      };
+      pinch = { startDist: distance(a, b), startScale: scale };
     }
   });
 
-  stage.addEventListener("pointermove", (e) => {
+  frame.addEventListener("pointermove", (e) => {
     if (!activePointers.has(e.pointerId)) return;
-    const r = stage.getBoundingClientRect();
+    const r = frame.getBoundingClientRect();
     const p = { x: e.clientX - r.left, y: e.clientY - r.top };
     activePointers.set(e.pointerId, p);
     if (activePointers.size === 1 && drag) {
@@ -146,7 +329,6 @@
       const [a, b] = [...activePointers.values()];
       const d = distance(a, b);
       if (pinch.startDist <= 0) return;
-      // Pivot zoom on the viewport center so the framed subject stays put.
       setScalePivot(
         pinch.startScale * (d / pinch.startDist),
         stageW / 2,
@@ -161,32 +343,33 @@
     if (activePointers.size < 2) pinch = null;
     if (activePointers.size === 0) drag = null;
   }
-  stage.addEventListener("pointerup", endPointer);
-  stage.addEventListener("pointercancel", endPointer);
-  stage.addEventListener("pointerleave", endPointer);
+  frame.addEventListener("pointerup", endPointer);
+  frame.addEventListener("pointercancel", endPointer);
+  frame.addEventListener("pointerleave", endPointer);
 
-  stage.addEventListener("wheel", (e) => {
-    if (stage.dataset.state !== "live") return;
+  frame.addEventListener("wheel", (e) => {
+    if (mode !== "camera" || cameraState !== "live") return;
     e.preventDefault();
     const factor = Math.exp(-e.deltaY * 0.0015);
-    // Pivot zoom on the viewport center, not the cursor.
     setScalePivot(scale * factor, stageW / 2, stageH / 2);
   }, { passive: false });
 
   async function startCamera() {
     clearError();
-    setState("loading");
+    cameraState = "loading";
+    render();
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "user",
-          width: { ideal: 1280 },
-          height: { ideal: 960 },
-        },
-        audio: false,
-      });
+      if (!stream) {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user",
+            width: { ideal: 1280 },
+            height: { ideal: 960 },
+          },
+          audio: false,
+        });
+      }
       video.srcObject = stream;
-      // Wait for video metadata so we know the natural dimensions.
       if (!video.videoWidth) {
         await new Promise((resolve) =>
           video.addEventListener("loadedmetadata", resolve, { once: true })
@@ -196,26 +379,34 @@
       videoW = video.videoWidth;
       videoH = video.videoHeight;
       if (!videoW || !videoH) throw new Error("no video dimensions");
-      // Size the video element to its natural size; CSS transform scales it.
       video.style.width = videoW + "px";
       video.style.height = videoH + "px";
-      // setState first so the viewport is visible before we measure it;
-      // fitInitial runs synchronously after, so the user only sees the
-      // final transform.
-      setState("live");
+      cameraState = "live";
+      render();
       fitInitial();
     } catch (err) {
+      cameraState = "error";
       const msg =
         err && err.name === "NotAllowedError"
           ? "Camera permission denied. Allow camera access in your browser, then tap Try again."
           : "Could not start camera: " +
             (err && err.message ? err.message : err);
       showError(msg);
+      render();
     }
   }
 
+  function stopCamera() {
+    if (stream) {
+      for (const t of stream.getTracks()) t.stop();
+      stream = null;
+    }
+    video.srcObject = null;
+  }
+
   async function runCountdown() {
-    setState("countdown");
+    cameraState = "countdown";
+    render();
     for (const n of [3, 2, 1]) {
       countdown.textContent = String(n);
       await new Promise((r) => setTimeout(r, 800));
@@ -223,28 +414,12 @@
     countdown.textContent = "";
   }
 
-  function ensurePhotoGrid() {
-    let grid = document.getElementById("user-photos");
-    if (grid) return grid;
-    const heading = document.createElement("h2");
-    heading.textContent = "Your photos";
-    grid = document.createElement("ul");
-    grid.id = "user-photos";
-    grid.className = "photo-grid";
-    const section = document.getElementById("capture-section");
-    const signOut = section.querySelector("form.inline");
-    section.insertBefore(heading, signOut);
-    section.insertBefore(grid, signOut);
-    return grid;
-  }
-
   async function takeAndSave() {
     if (!stream) return;
-    captureBtn.disabled = true;
+    actionBtn.disabled = true;
     try {
       await runCountdown();
 
-      // Source rect in video native pixels = the visible viewport region.
       const vp = viewportRect();
       const srcX = (vp.x - tx) / scale;
       const srcY = (vp.y - ty) / scale;
@@ -260,44 +435,42 @@
         canvas.toBlob(resolve, "image/jpeg", 0.92)
       );
       if (!blob) {
+        cameraState = "live";
+        render();
         showError("Capture failed.");
         return;
       }
 
-      // Back to live preview immediately; upload happens in the background.
-      setState("live");
+      cameraState = "live";
+      render();
 
       const fd = new FormData();
       fd.append("photo", blob, "photo.jpg");
-      const resp = await fetch("/photo", {
-        method: "POST",
-        body: fd,
-        headers: { "HX-Request": "true" },
-      });
+      const resp = await fetch("/photo", { method: "POST", body: fd });
       if (!resp.ok) {
         showError("Save failed: " + resp.status + " " + (await resp.text()));
         return;
       }
-      const html = await resp.text();
-      const grid = ensurePhotoGrid();
-      grid.insertAdjacentHTML("afterbegin", html);
-      if (window.htmx) {
-        window.htmx.process(grid.firstElementChild);
-      }
+      const newPhoto = await resp.json();
+      photos.unshift(newPhoto);
+      carouselIndex = 0;
+      stopCamera();
+      mode = "carousel";
+      cameraState = "idle";
+      render();
     } finally {
-      captureBtn.disabled = false;
+      actionBtn.disabled = false;
     }
   }
 
-  captureBtn.addEventListener("click", takeAndSave);
-  retryBtn.addEventListener("click", startCamera);
-
   window.addEventListener("resize", () => {
-    if (!videoW) return;
+    if (mode !== "camera" || !videoW) return;
     recomputeStageSize();
     clamp();
     applyTransform();
   });
 
-  startCamera();
+  // ── Boot ───────────────────────────────────────────────────────────────
+  render();
+  if (mode === "camera") startCamera();
 })();

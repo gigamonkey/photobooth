@@ -71,11 +71,7 @@ photoRouter.post(
       dimensions: dimStr,
     });
 
-    res.render("partials/photo-thumb", {
-      photo,
-      canDelete: true,
-      canSetCurrent: true,
-    });
+    res.json({ ...photo, is_current: 0 });
   }
 );
 
@@ -123,12 +119,8 @@ photoRouter.post("/photos/:id/current", requireAuth, (req, res) => {
   } else {
     db.setCurrentPhoto({ user_id: user.id, photo_id: id });
   }
-  const photos = db.listPhotosByUser({ user_id: user.id });
-  res.render("partials/photo-list", {
-    photos,
-    canDelete: true,
-    canSetCurrent: true,
-  });
+  const after = db.getCurrentPhoto({ user_id: user.id });
+  res.json({ current_photo_id: after?.photo_id ?? null });
 });
 
 photoRouter.delete("/photos/:id", requireAuth, (req, res) => {
