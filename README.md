@@ -27,8 +27,8 @@ Fly.io with a persistent volume.
 3. **APIs & Services → OAuth consent screen** → fill in the basics.
 4. **APIs & Services → Credentials → Create Credentials → OAuth client ID**.
    - Application type: Web application.
-   - Authorized JavaScript origins: `http://localhost:3000`
-   - Authorized redirect URIs: `http://localhost:3000/auth/google/callback`
+   - Authorized JavaScript origins: `http://localhost:4000`
+   - Authorized redirect URIs: `http://localhost:4000/auth/google/callback`
 5. Copy the client ID and secret.
 
 ### Run
@@ -40,7 +40,7 @@ npm install
 npm run dev
 ```
 
-Visit `http://localhost:3000`. Sign in once so your user row exists, then
+Visit `http://localhost:4000`. Sign in once so your user row exists, then
 make yourself admin:
 
 ```bash

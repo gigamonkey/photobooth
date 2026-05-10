@@ -9,8 +9,8 @@ function required(name: string): string {
 const dataDir = path.resolve(process.env.DATA_DIR ?? "./data");
 
 export const config = {
-  port: Number(process.env.PORT ?? 3000),
-  publicUrl: process.env.PUBLIC_URL ?? "http://localhost:3000",
+  port: Number(process.env.PORT ?? 4000),
+  publicUrl: process.env.PUBLIC_URL ?? "http://localhost:4000",
   dataDir,
   dbPath: path.join(dataDir, "photobooth.db"),
   photosDir: path.join(dataDir, "photos"),
