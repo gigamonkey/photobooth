@@ -3,11 +3,7 @@ import archiver from "archiver";
 import fs from "node:fs";
 import path from "node:path";
 import { requireAdmin } from "../auth.js";
-import {
-  listAllUsersWithPhotoCounts,
-  listPhotosByUser,
-  listAllPhotos,
-} from "../db.js";
+import { db } from "../db.js";
 import { config } from "../config.js";
 
 export const adminRouter = express.Router();
@@ -23,16 +19,16 @@ function csvEscape(value: string | null | undefined): string {
 }
 
 adminRouter.get("/", requireAdmin, (_req, res) => {
-  const users = listAllUsersWithPhotoCounts().map((u) => ({
+  const users = db.listAllUsersWithPhotoCounts().map((u) => ({
     ...u,
-    photos: listPhotosByUser(u.id),
+    photos: db.listPhotosByUser({ user_id: u.id }),
   }));
   const totalPhotos = users.reduce((sum, u) => sum + u.photo_count, 0);
   res.render("admin/index", { users, totalPhotos });
 });
 
 adminRouter.get("/download", requireAdmin, (_req, res) => {
-  const photos = listAllPhotos();
+  const photos = db.listAllPhotos();
 
   res.setHeader("Content-Type", "application/zip");
   res.setHeader(

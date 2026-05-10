@@ -6,7 +6,7 @@ import Database from "better-sqlite3";
 import SQLiteStoreFactory from "better-sqlite3-session-store";
 import path from "node:path";
 import { config } from "./config.js";
-import { upsertUser, getUser, UserRow } from "./db.js";
+import { db, UserRow } from "./db.js";
 
 declare global {
   namespace Express {
@@ -36,7 +36,7 @@ if (config.google.clientId && config.google.clientSecret) {
         if (!email) {
           return done(new Error("Google account did not return an email"));
         }
-        const user = upsertUser(profile.id, email);
+        const user = db.upsertUser({ id: profile.id, email });
         done(null, user);
       }
     )
@@ -50,7 +50,7 @@ if (config.google.clientId && config.google.clientSecret) {
 
 passport.serializeUser((user: UserRow, done) => done(null, user.id));
 passport.deserializeUser((id: string, done) => {
-  const user = getUser(id);
+  const user = db.getUser({ id });
   done(null, user ?? false);
 });
 

@@ -28,8 +28,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import { config } from "./src/config.js";
-import "./src/db.js";
-import { upsertUser, setAdmin } from "./src/db.js";
+import { db } from "./src/db.js";
 import { installAuth } from "./src/auth.js";
 import { authRouter } from "./src/routes/auth.js";
 import { pagesRouter } from "./src/routes/pages.js";
@@ -52,8 +51,8 @@ app.get("/test-login", (req, res) => {
   const id = String(req.query.id);
   const email = String(req.query.email);
   const admin = req.query.admin === "1";
-  const user = upsertUser(id, email);
-  if (admin) setAdmin(user.id, true);
+  const user = db.upsertUser({ id, email });
+  if (admin) db.setAdmin({ id: user.id, is_admin: 1 });
   req.login({ ...user, is_admin: admin ? 1 : 0 } as any, (err) => {
     if (err) return res.status(500).send(String(err));
     res.json({ ok: true, id, email, admin });

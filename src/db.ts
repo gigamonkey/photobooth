@@ -1,43 +1,13 @@
-import Database from "better-sqlite3";
-import fs from "node:fs";
 import path from "node:path";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import { DB } from "pugsql";
 import { config } from "./config.js";
 
 fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
 
-export const db = new Database(config.dbPath);
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
-
-db.exec(`
-  CREATE TABLE IF NOT EXISTS users (
-    id             TEXT PRIMARY KEY,
-    email          TEXT NOT NULL,
-    preferred_name TEXT,
-    is_admin       INTEGER NOT NULL DEFAULT 0,
-    created_at     TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at     TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-
-  CREATE TABLE IF NOT EXISTS photos (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id    TEXT NOT NULL REFERENCES users(id),
-    filename   TEXT NOT NULL,
-    dimensions TEXT,
-    taken_at   TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-
-  CREATE INDEX IF NOT EXISTS photos_user_id_idx ON photos(user_id);
-`);
-
-// Idempotent migrations for upgrading older DBs.
-const photoCols = db.pragma("table_info(photos)") as { name: string }[];
-if (!photoCols.some((c) => c.name === "dimensions")) {
-  db.exec("ALTER TABLE photos ADD COLUMN dimensions TEXT");
-}
-if (photoCols.some((c) => c.name === "cropped_filename")) {
-  db.exec("ALTER TABLE photos DROP COLUMN cropped_filename");
-}
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const sqlDir = path.join(__dirname, "sql");
 
 export type UserRow = {
   id: string;
@@ -56,98 +26,43 @@ export type PhotoRow = {
   taken_at: string;
 };
 
-const upsertUserStmt = db.prepare(`
-  INSERT INTO users (id, email)
-  VALUES (@id, @email)
-  ON CONFLICT(id) DO UPDATE SET
-    email = excluded.email,
-    updated_at = datetime('now')
-  RETURNING *
-`);
+export type RunResult = { changes: number; lastInsertRowid: number | bigint };
 
-export function upsertUser(id: string, email: string): UserRow {
-  return upsertUserStmt.get({ id, email }) as UserRow;
-}
+export interface Queries {
+  getUser(args: { id: string }): UserRow | undefined;
+  findUserByEmail(args: { email: string }): UserRow | undefined;
+  upsertUser(args: { id: string; email: string }): UserRow;
+  setPreferredName(args: { id: string; preferred_name: string }): RunResult;
+  setAdmin(args: { id: string; is_admin: number }): number;
 
-const getUserStmt = db.prepare("SELECT * FROM users WHERE id = ?");
-export function getUser(id: string): UserRow | undefined {
-  return getUserStmt.get(id) as UserRow | undefined;
-}
-
-const setPreferredNameStmt = db.prepare(`
-  UPDATE users
-  SET preferred_name = ?, updated_at = datetime('now')
-  WHERE id = ?
-`);
-export function setPreferredName(id: string, name: string): void {
-  setPreferredNameStmt.run(name, id);
-}
-
-const setAdminStmt = db.prepare(`
-  UPDATE users SET is_admin = ?, updated_at = datetime('now') WHERE id = ?
-`);
-export function setAdmin(id: string, isAdmin: boolean): number {
-  return setAdminStmt.run(isAdmin ? 1 : 0, id).changes;
-}
-
-const findUserByEmailStmt = db.prepare("SELECT * FROM users WHERE email = ?");
-export function findUserByEmail(email: string): UserRow | undefined {
-  return findUserByEmailStmt.get(email) as UserRow | undefined;
-}
-
-const insertPhotoStmt = db.prepare(`
-  INSERT INTO photos (user_id, filename, dimensions)
-  VALUES (?, ?, ?) RETURNING *
-`);
-export function insertPhoto(
-  userId: string,
-  filename: string,
-  dimensions: string | null
-): PhotoRow {
-  return insertPhotoStmt.get(userId, filename, dimensions) as PhotoRow;
-}
-
-const getPhotoStmt = db.prepare("SELECT * FROM photos WHERE id = ?");
-export function getPhoto(id: number): PhotoRow | undefined {
-  return getPhotoStmt.get(id) as PhotoRow | undefined;
-}
-
-const deletePhotoStmt = db.prepare("DELETE FROM photos WHERE id = ?");
-export function deletePhoto(id: number): number {
-  return deletePhotoStmt.run(id).changes;
-}
-
-const listPhotosByUserStmt = db.prepare(
-  "SELECT * FROM photos WHERE user_id = ? ORDER BY taken_at DESC"
-);
-export function listPhotosByUser(userId: string): PhotoRow[] {
-  return listPhotosByUserStmt.all(userId) as PhotoRow[];
-}
-
-const listAllUsersWithPhotosStmt = db.prepare(`
-  SELECT u.*, COUNT(p.id) AS photo_count
-  FROM users u
-  LEFT JOIN photos p ON p.user_id = u.id
-  GROUP BY u.id
-  ORDER BY u.created_at DESC
-`);
-export function listAllUsersWithPhotoCounts(): (UserRow & { photo_count: number })[] {
-  return listAllUsersWithPhotosStmt.all() as (UserRow & { photo_count: number })[];
-}
-
-const listAllPhotosStmt = db.prepare(`
-  SELECT p.*, u.email, u.preferred_name
-  FROM photos p
-  JOIN users u ON u.id = p.user_id
-  ORDER BY p.taken_at DESC
-`);
-export function listAllPhotos(): (PhotoRow & {
-  email: string;
-  preferred_name: string | null;
-})[] {
-  return listAllPhotosStmt.all() as (PhotoRow & {
+  insertPhoto(args: {
+    user_id: string;
+    filename: string;
+    dimensions: string | null;
+  }): PhotoRow;
+  getPhoto(args: { id: number }): PhotoRow | undefined;
+  deletePhoto(args: { id: number }): number;
+  listPhotosByUser(args: { user_id: string }): PhotoRow[];
+  listAllUsersWithPhotoCounts(): (UserRow & { photo_count: number })[];
+  listAllPhotos(): (PhotoRow & {
     email: string;
     preferred_name: string | null;
   })[];
 }
 
+const base = new DB(config.dbPath, path.join(sqlDir, "schema.sql"));
+
+// Idempotent migrations on top of the schema (SQLite ≥ 3.35 for DROP COLUMN).
+const photoCols = (
+  base.db.pragma("table_info(photos)") as { name: string }[]
+).map((c) => c.name);
+if (!photoCols.includes("dimensions")) {
+  base.db.exec("ALTER TABLE photos ADD COLUMN dimensions TEXT");
+}
+if (photoCols.includes("cropped_filename")) {
+  base.db.exec("ALTER TABLE photos DROP COLUMN cropped_filename");
+}
+
+base.addQueries(path.join(sqlDir, "queries.sql"));
+
+export const db = base as DB & Queries;

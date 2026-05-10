@@ -1,6 +1,6 @@
 import express from "express";
 import { requireAuth } from "../auth.js";
-import { listPhotosByUser, setPreferredName } from "../db.js";
+import { db } from "../db.js";
 
 export const profileRouter = express.Router();
 
@@ -11,10 +11,10 @@ profileRouter.post("/profile", requireAuth, (req, res) => {
   }
   const name = raw.slice(0, 80);
   const user = req.user!;
-  setPreferredName(user.id, name);
+  db.setPreferredName({ id: user.id, preferred_name: name });
   user.preferred_name = name;
 
-  const photos = listPhotosByUser(user.id);
+  const photos = db.listPhotosByUser({ user_id: user.id });
   res.render("capture/camera", {
     email: user.email,
     preferredName: name,

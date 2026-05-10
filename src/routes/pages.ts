@@ -1,6 +1,6 @@
 import express from "express";
 import QRCode from "qrcode";
-import { listPhotosByUser } from "../db.js";
+import { db } from "../db.js";
 import { config } from "../config.js";
 
 export const pagesRouter = express.Router();
@@ -29,7 +29,7 @@ pagesRouter.get("/", (req, res) => {
       preferredName: user.preferred_name,
     });
   }
-  const photos = listPhotosByUser(user.id);
+  const photos = db.listPhotosByUser({ user_id: user.id });
   res.render("capture/camera", {
     email: user.email,
     preferredName: user.preferred_name,

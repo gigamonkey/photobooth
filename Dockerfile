@@ -29,6 +29,7 @@ COPY --from=build /app/dist ./dist
 COPY package*.json ./
 COPY public ./public
 COPY src/views ./dist/views
+COPY src/sql ./dist/sql
 
 VOLUME /data
 EXPOSE 8080

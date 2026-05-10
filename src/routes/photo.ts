@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { config } from "../config.js";
 import { requireAuth } from "../auth.js";
-import { insertPhoto, getPhoto, deletePhoto } from "../db.js";
+import { db } from "../db.js";
 
 export const photoRouter = express.Router();
 
@@ -65,7 +65,11 @@ photoRouter.post(
 
     const dims = readJpegDimensions(file.buffer);
     const dimStr = dims ? `${dims.width}x${dims.height}` : null;
-    const photo = insertPhoto(user.id, filename, dimStr);
+    const photo = db.insertPhoto({
+      user_id: user.id,
+      filename,
+      dimensions: dimStr,
+    });
 
     res.render("partials/photo-thumb", { photo, canDelete: true });
   }
@@ -102,14 +106,14 @@ function unlinkIfExists(fullPath: string): void {
 photoRouter.delete("/photos/:id", requireAuth, (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).send("bad id");
-  const photo = getPhoto(id);
+  const photo = db.getPhoto({ id });
   if (!photo) return res.status(404).send("not found");
   const user = req.user!;
   if (photo.user_id !== user.id && user.is_admin !== 1) {
     return res.status(404).send("not found");
   }
   unlinkIfExists(path.join(config.photosDir, photo.filename));
-  deletePhoto(id);
+  db.deletePhoto({ id });
   res.status(200).send("");
 });
 

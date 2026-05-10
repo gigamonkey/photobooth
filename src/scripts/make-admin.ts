@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { findUserByEmail, setAdmin } from "../db.js";
+import { db } from "../db.js";
 
 const email = process.argv[2];
 if (!email) {
@@ -7,7 +7,7 @@ if (!email) {
   process.exit(1);
 }
 
-const user = findUserByEmail(email);
+const user = db.findUserByEmail({ email });
 if (!user) {
   console.error(
     `No user with email ${email}. Have they signed in at least once?`
@@ -20,5 +20,5 @@ if (user.is_admin) {
   process.exit(0);
 }
 
-setAdmin(user.id, true);
+db.setAdmin({ id: user.id, is_admin: 1 });
 console.log(`Granted admin to ${email} (id=${user.id}).`);
