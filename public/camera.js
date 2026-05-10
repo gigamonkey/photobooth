@@ -28,8 +28,6 @@
   const errorBox = document.getElementById("camera-error");
 
   // ── Constants ──────────────────────────────────────────────────────────
-  const OUTPUT_W = 172;
-  const OUTPUT_H = 288;
   const maxScale = 8;
 
   // ── State ──────────────────────────────────────────────────────────────
@@ -364,11 +362,14 @@
     render();
     try {
       if (!stream) {
+        // Ask the camera for as many pixels as it'll give us. `ideal` is a
+        // hint; cameras pick their closest native mode (often 1080p; some
+        // phones expose 4K).
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: "user",
-            width: { ideal: 1280 },
-            height: { ideal: 960 },
+            width: { ideal: 3840 },
+            height: { ideal: 2160 },
           },
           audio: false,
         });
@@ -430,10 +431,13 @@
       const srcW = vp.w / scale;
       const srcH = vp.h / scale;
 
-      canvas.width = OUTPUT_W;
-      canvas.height = OUTPUT_H;
+      // Save at native source resolution — same 172:288 framing, no downscale.
+      const outW = Math.round(srcW);
+      const outH = Math.round(srcH);
+      canvas.width = outW;
+      canvas.height = outH;
       const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, srcX, srcY, srcW, srcH, 0, 0, OUTPUT_W, OUTPUT_H);
+      ctx.drawImage(video, srcX, srcY, srcW, srcH, 0, 0, outW, outH);
 
       const blob = await new Promise((resolve) =>
         canvas.toBlob(resolve, "image/jpeg", 0.92)
