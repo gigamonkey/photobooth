@@ -55,6 +55,7 @@ export interface Queries {
   listAllPhotos(): (PhotoRow & {
     email: string;
     preferred_name: string | null;
+    is_current: number;
   })[];
 
   getCurrentPhoto(args: { user_id: string }): CurrentPhotoRow | undefined;

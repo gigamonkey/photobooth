@@ -4,6 +4,7 @@ data/
 data-smoke/
 .env
 .env.local
+fly.env
 *.log
 .DS_Store
 .claude/settings.local.json

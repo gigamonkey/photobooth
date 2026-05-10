@@ -7,6 +7,39 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
+
+// Extract a single named file from a zip buffer that may use streamed
+// entries (data descriptors). Supports stored (method 0) and deflate
+// (method 8). Returns null if not found.
+function extractZipEntry(zipBuf: Buffer, name: string): Buffer | null {
+  const target = Buffer.from(name);
+  for (let i = 0; i + 30 < zipBuf.length; i++) {
+    if (zipBuf.readUInt32LE(i) !== 0x04034b50) continue;
+    const flag = zipBuf.readUInt16LE(i + 6);
+    const method = zipBuf.readUInt16LE(i + 8);
+    let compSize = zipBuf.readUInt32LE(i + 18);
+    const nameLen = zipBuf.readUInt16LE(i + 26);
+    const extraLen = zipBuf.readUInt16LE(i + 28);
+    const filename = zipBuf.subarray(i + 30, i + 30 + nameLen);
+    if (!filename.equals(target)) continue;
+    const dataStart = i + 30 + nameLen + extraLen;
+    if (flag & 0x08) {
+      // Streamed: scan forward for the data descriptor signature 0x08074b50.
+      for (let j = dataStart; j + 16 <= zipBuf.length; j++) {
+        if (zipBuf.readUInt32LE(j) === 0x08074b50) {
+          compSize = zipBuf.readUInt32LE(j + 8);
+          break;
+        }
+      }
+    }
+    const data = zipBuf.subarray(dataStart, dataStart + compSize);
+    if (method === 0) return data;
+    if (method === 8) return zlib.inflateRawSync(data);
+    return null;
+  }
+  return null;
+}
 
 const PORT = 4321;
 const BASE = `http://localhost:${PORT}`;
@@ -218,6 +251,9 @@ async function run() {
     !body.includes('class="photo-thumb current"')
   );
 
+  // Re-set photo 1 as current so the admin download manifest has is_current=true
+  await aFetch(`${BASE}/photos/${photoId}/current`, { method: "POST" });
+
   // ── Removed endpoints (edit page, crop POST) should 404 ─────────
   r = await aFetch(`${BASE}/photos/${photoId}/edit`);
   check("edit page is gone (404)", r.status === 404);
@@ -272,6 +308,18 @@ async function run() {
     zipBuf[0] === 0x50 && zipBuf[1] === 0x4b
   );
   check("admin: zip is non-trivial size", zipBuf.length > 200);
+
+  const manifestBuf = extractZipEntry(zipBuf, "manifest.csv");
+  const manifest = manifestBuf?.toString() ?? "";
+  check("admin: zip contains manifest.csv", manifestBuf !== null);
+  check(
+    "admin: manifest header has is_current column",
+    manifest.split("\n")[0].includes("is_current")
+  );
+  check(
+    "admin: manifest marks alice's current photo",
+    manifest.includes(",true,")
+  );
 
   // ── Non-admin can't access /admin ───────────────────────────────
   r = await aFetch(`${BASE}/admin`);

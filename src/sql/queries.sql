@@ -65,7 +65,12 @@ group by u.id
 order by u.created_at desc
 
 -- :name listAllPhotos :all
-select p.*, u.email, u.preferred_name
+select p.*,
+       u.email,
+       u.preferred_name,
+       (cp.photo_id is not null) as is_current
 from photos p
 join users u on u.id = p.user_id
+left join current_photos cp
+  on cp.user_id = p.user_id and cp.photo_id = p.id
 order by p.taken_at desc

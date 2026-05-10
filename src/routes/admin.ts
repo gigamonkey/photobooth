@@ -50,6 +50,7 @@ adminRouter.get("/download", requireAdmin, (_req, res) => {
       "preferred_name",
       "photo_filename",
       "dimensions",
+      "is_current",
       "taken_at",
     ]
       .map(csvEscape)
@@ -71,6 +72,7 @@ adminRouter.get("/download", requireAdmin, (_req, res) => {
         p.preferred_name,
         archiveName,
         p.dimensions,
+        p.is_current ? "true" : "false",
         p.taken_at,
       ]
         .map(csvEscape)
