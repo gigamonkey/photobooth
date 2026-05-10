@@ -1,11 +1,11 @@
 <% const isWrapped = typeof locals.wrapped === 'undefined' ? true : locals.wrapped; %>
 <% if (isWrapped) { %>
-  <%- include('../partials/header', { title: 'Photobooth — Welcome' }) %>
+  <%- include('../partials/header', { title: 'BHS Photobooth - Welcome' }) %>
 <% } %>
 
 <section class="name-form" id="capture-section">
   <h1>Welcome, <%= email %></h1>
-  <p>What name should we put on your photo?</p>
+  <p>What should people call you?</p>
   <form hx-post="/profile" hx-target="#capture-section" hx-swap="outerHTML">
     <input
       type="text"

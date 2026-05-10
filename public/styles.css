@@ -40,6 +40,14 @@ p  { margin: 0.5rem 0; }
 .error  { color: var(--danger); }
 .inline { display: inline; }
 
+.welcome {
+  text-align: center;
+
+  p {
+    line-height: 1.5;
+  }
+}
+
 #user-bar {
   display: flex;
   align-items: center;
@@ -273,6 +281,9 @@ input[type="text"]:focus {
   color: white;
   text-shadow: 0 4px 16px rgba(0,0,0,0.6);
   background: rgba(0,0,0,0.2);
+}
+#camera-hint {
+  text-align: center;
 }
 #camera-status {
   position: absolute;
