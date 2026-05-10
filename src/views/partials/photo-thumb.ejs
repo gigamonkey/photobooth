@@ -1,5 +1,7 @@
-<li class="photo-thumb" id="photo-<%= photo.id %>">
-  <img src="/photos/<%= photo.filename %>" alt="photo" loading="lazy" />
+<li class="photo-thumb<%= photo.cropped_filename ? ' has-crop' : '' %>" id="photo-<%= photo.id %>">
+  <a href="/photos/<%= photo.id %>/edit" class="photo-thumb-link">
+    <img src="/photos/<%= photo.cropped_filename || photo.filename %>" alt="photo" loading="lazy" />
+  </a>
   <% if (canDelete) { %>
     <button
       class="btn delete"

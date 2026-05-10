@@ -29,6 +29,12 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS photos_user_id_idx ON photos(user_id);
 `);
 
+// Idempotent migration: add cropped_filename column if missing.
+const photoCols = db.pragma("table_info(photos)") as { name: string }[];
+if (!photoCols.some((c) => c.name === "cropped_filename")) {
+  db.exec("ALTER TABLE photos ADD COLUMN cropped_filename TEXT");
+}
+
 export type UserRow = {
   id: string;
   email: string;
@@ -42,6 +48,7 @@ export type PhotoRow = {
   id: number;
   user_id: string;
   filename: string;
+  cropped_filename: string | null;
   taken_at: string;
 };
 
@@ -101,6 +108,13 @@ export function deletePhoto(id: number): number {
   return deletePhotoStmt.run(id).changes;
 }
 
+const setCroppedFilenameStmt = db.prepare(
+  "UPDATE photos SET cropped_filename = ? WHERE id = ?"
+);
+export function setCroppedFilename(id: number, filename: string | null): void {
+  setCroppedFilenameStmt.run(filename, id);
+}
+
 const listPhotosByUserStmt = db.prepare(
   "SELECT * FROM photos WHERE user_id = ? ORDER BY taken_at DESC"
 );
@@ -134,3 +148,4 @@ export function listAllPhotos(): (PhotoRow & {
     preferred_name: string | null;
   })[];
 }
+
