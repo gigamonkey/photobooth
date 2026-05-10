@@ -8,3 +8,4 @@ data-smoke/
 .DS_Store
 .claude/settings.local.json
 .smoke-server.ts
+*secret*
