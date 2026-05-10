@@ -1,5 +1,15 @@
-<li class="photo-thumb" id="photo-<%= photo.id %>">
+<% const isCurrent = !!photo.is_current; %>
+<li class="photo-thumb<%= isCurrent ? ' current' : '' %>" id="photo-<%= photo.id %>">
   <img src="/photos/<%= photo.filename %>" alt="photo" loading="lazy" />
+  <% if (canSetCurrent) { %>
+    <button
+      class="btn star<%= isCurrent ? ' active' : '' %>"
+      aria-label="<%= isCurrent ? 'unset as current photo' : 'set as current photo' %>"
+      hx-post="/photos/<%= photo.id %>/current"
+      hx-target="#user-photos"
+      hx-swap="outerHTML"
+    ><i class="bi <%= isCurrent ? 'bi-star-fill' : 'bi-star' %>" aria-hidden="true"></i></button>
+  <% } %>
   <% if (canDelete) { %>
     <button
       class="btn delete"

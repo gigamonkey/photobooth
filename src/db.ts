@@ -26,6 +26,14 @@ export type PhotoRow = {
   taken_at: string;
 };
 
+export type PhotoRowWithCurrent = PhotoRow & { is_current: number };
+
+export type CurrentPhotoRow = {
+  user_id: string;
+  photo_id: number;
+  set_at: string;
+};
+
 export type RunResult = { changes: number; lastInsertRowid: number | bigint };
 
 export interface Queries {
@@ -42,12 +50,16 @@ export interface Queries {
   }): PhotoRow;
   getPhoto(args: { id: number }): PhotoRow | undefined;
   deletePhoto(args: { id: number }): number;
-  listPhotosByUser(args: { user_id: string }): PhotoRow[];
+  listPhotosByUser(args: { user_id: string }): PhotoRowWithCurrent[];
   listAllUsersWithPhotoCounts(): (UserRow & { photo_count: number })[];
   listAllPhotos(): (PhotoRow & {
     email: string;
     preferred_name: string | null;
   })[];
+
+  getCurrentPhoto(args: { user_id: string }): CurrentPhotoRow | undefined;
+  setCurrentPhoto(args: { user_id: string; photo_id: number }): RunResult;
+  clearCurrentPhoto(args: { user_id: string }): number;
 }
 
 const base = new DB(config.dbPath, path.join(sqlDir, "schema.sql"));

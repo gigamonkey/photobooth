@@ -36,7 +36,26 @@ select * from photos where id = $id
 delete from photos where id = $id
 
 -- :name listPhotosByUser :all
-select * from photos where user_id = $user_id order by taken_at desc
+select p.*,
+       (cp.photo_id is not null) as is_current
+from photos p
+left join current_photos cp
+  on cp.user_id = p.user_id and cp.photo_id = p.id
+where p.user_id = $user_id
+order by p.taken_at desc
+
+-- :name getCurrentPhoto :get
+select * from current_photos where user_id = $user_id
+
+-- :name setCurrentPhoto :run
+insert into current_photos (user_id, photo_id)
+values ($user_id, $photo_id)
+on conflict(user_id) do update set
+  photo_id = excluded.photo_id,
+  set_at = datetime('now')
+
+-- :name clearCurrentPhoto :changes
+delete from current_photos where user_id = $user_id
 
 -- :name listAllUsersWithPhotoCounts :all
 select u.*, count(p.id) as photo_count

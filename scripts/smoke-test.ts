@@ -178,6 +178,46 @@ async function run() {
     r.status === 200 && r.headers.get("content-type")?.includes("image")
   );
 
+  // Upload a second photo so we can test current-photo switching
+  const fd2 = new FormData();
+  fd2.append("photo", new Blob([fakeJpeg], { type: "image/jpeg" }), "test2.jpg");
+  r = await aFetch(`${BASE}/photo`, { method: "POST", body: fd2 });
+  body = await r.text();
+  const idMatch2 = body.match(/id="photo-(\d+)"/);
+  const photoId2 = idMatch2![1];
+
+  // ── Current photo: set, switch, unset ───────────────────────────
+  r = await aFetch(`${BASE}/photos/${photoId}/current`, { method: "POST" });
+  body = await r.text();
+  check(
+    "alice: setting current returns updated grid",
+    r.status === 200 && body.includes(`id="photo-${photoId}"`)
+  );
+  check(
+    "alice: photo 1 is now current",
+    new RegExp(`photo-thumb current"[^>]*id="photo-${photoId}"`).test(body)
+  );
+
+  // Switch current to photo 2
+  r = await aFetch(`${BASE}/photos/${photoId2}/current`, { method: "POST" });
+  body = await r.text();
+  check(
+    "alice: switching current marks new photo current",
+    new RegExp(`photo-thumb current"[^>]*id="photo-${photoId2}"`).test(body)
+  );
+  check(
+    "alice: previous current is no longer current",
+    !new RegExp(`photo-thumb current"[^>]*id="photo-${photoId}"`).test(body)
+  );
+
+  // Toggle photo 2 off
+  r = await aFetch(`${BASE}/photos/${photoId2}/current`, { method: "POST" });
+  body = await r.text();
+  check(
+    "alice: toggling off clears current",
+    !body.includes('class="photo-thumb current"')
+  );
+
   // ── Removed endpoints (edit page, crop POST) should 404 ─────────
   r = await aFetch(`${BASE}/photos/${photoId}/edit`);
   check("edit page is gone (404)", r.status === 404);
@@ -200,6 +240,9 @@ async function run() {
 
   r = await bFetch(`${BASE}/photos/${photoId}`, { method: "DELETE" });
   check("bob: cannot delete alice's photo (404)", r.status === 404);
+
+  r = await bFetch(`${BASE}/photos/${photoId}/current`, { method: "POST" });
+  check("bob: cannot set alice's photo as current (404)", r.status === 404);
 
   // ── Admin: can fetch + see in list ──────────────────────────────
   const adminFetch = await asUser(

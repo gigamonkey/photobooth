@@ -22,7 +22,11 @@
       <% if (user.photos && user.photos.length) { %>
         <ul class="photo-grid">
           <% for (const p of user.photos) { %>
-            <%- include('../partials/photo-thumb', { photo: p, canDelete: true }) %>
+            <%- include('../partials/photo-thumb', {
+              photo: p,
+              canDelete: true,
+              canSetCurrent: false,
+            }) %>
           <% } %>
         </ul>
       <% } %>

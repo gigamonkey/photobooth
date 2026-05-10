@@ -1,0 +1,5 @@
+<ul id="user-photos" class="photo-grid">
+  <% for (const p of photos) { %>
+    <%- include('photo-thumb', { photo: p, canDelete, canSetCurrent }) %>
+  <% } %>
+</ul>

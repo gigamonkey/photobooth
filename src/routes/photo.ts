@@ -71,7 +71,11 @@ photoRouter.post(
       dimensions: dimStr,
     });
 
-    res.render("partials/photo-thumb", { photo, canDelete: true });
+    res.render("partials/photo-thumb", {
+      photo,
+      canDelete: true,
+      canSetCurrent: true,
+    });
   }
 );
 
@@ -102,6 +106,30 @@ function unlinkIfExists(fullPath: string): void {
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
   }
 }
+
+photoRouter.post("/photos/:id/current", requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).send("bad id");
+  const photo = db.getPhoto({ id });
+  if (!photo) return res.status(404).send("not found");
+  const user = req.user!;
+  // Owner-only: admins don't get to set someone else's current photo.
+  if (photo.user_id !== user.id) {
+    return res.status(404).send("not found");
+  }
+  const current = db.getCurrentPhoto({ user_id: user.id });
+  if (current && current.photo_id === id) {
+    db.clearCurrentPhoto({ user_id: user.id });
+  } else {
+    db.setCurrentPhoto({ user_id: user.id, photo_id: id });
+  }
+  const photos = db.listPhotosByUser({ user_id: user.id });
+  res.render("partials/photo-list", {
+    photos,
+    canDelete: true,
+    canSetCurrent: true,
+  });
+});
 
 photoRouter.delete("/photos/:id", requireAuth, (req, res) => {
   const id = Number(req.params.id);

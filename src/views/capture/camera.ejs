@@ -32,11 +32,11 @@
 
   <% if (photos && photos.length) { %>
     <h2>Your photos</h2>
-    <ul id="user-photos" class="photo-grid">
-      <% for (const p of photos) { %>
-        <%- include('../partials/photo-thumb', { photo: p, canDelete: true }) %>
-      <% } %>
-    </ul>
+    <%- include('../partials/photo-list', {
+      photos,
+      canDelete: true,
+      canSetCurrent: true,
+    }) %>
   <% } %>
 
   <form action="/auth/logout" method="post" class="inline">

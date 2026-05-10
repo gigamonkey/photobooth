@@ -16,3 +16,9 @@ CREATE TABLE IF NOT EXISTS photos (
 );
 
 CREATE INDEX IF NOT EXISTS photos_user_id_idx ON photos(user_id);
+
+CREATE TABLE IF NOT EXISTS current_photos (
+  user_id  TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+  set_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);

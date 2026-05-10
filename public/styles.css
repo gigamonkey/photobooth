@@ -178,10 +178,9 @@ input[type="text"]:focus {
   object-fit: cover;
   display: block;
 }
-.photo-thumb .btn.delete {
+.photo-thumb .btn.delete,
+.photo-thumb .btn.star {
   position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
   width: 32px;
   height: 32px;
   padding: 0;
@@ -195,9 +194,28 @@ input[type="text"]:focus {
   color: white;
   margin: 0;
 }
+.photo-thumb .btn.delete {
+  top: 0.25rem;
+  right: 0.25rem;
+}
 .photo-thumb .btn.delete:hover {
   background: var(--danger);
   border-color: var(--danger);
+}
+.photo-thumb .btn.star {
+  top: 0.25rem;
+  left: 0.25rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+.photo-thumb .btn.star:hover {
+  color: #ffd84d;
+}
+.photo-thumb .btn.star.active {
+  color: #ffd84d;
+}
+.photo-thumb.current {
+  outline: 3px solid #ffd84d;
+  outline-offset: -3px;
 }
 
 #camera-controls {
