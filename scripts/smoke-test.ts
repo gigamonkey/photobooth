@@ -149,7 +149,7 @@ async function run() {
   // Home page should now show camera UI
   r = await aFetch(`${BASE}/`);
   body = await r.text();
-  check("alice: home renders camera", body.includes("Take photo"));
+  check("alice: home renders camera", body.includes("bi-camera-fill"));
 
   // Upload a fake jpeg
   const fakeJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array(200).fill(0), 0xff, 0xd9]);

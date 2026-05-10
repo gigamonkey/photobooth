@@ -113,6 +113,7 @@
 
   stage.addEventListener("pointerdown", (e) => {
     if (stage.dataset.state !== "live") return;
+    if (e.target.closest("button, a")) return;
     e.preventDefault();
     const r = stage.getBoundingClientRect();
     const p = { x: e.clientX - r.left, y: e.clientY - r.top };
