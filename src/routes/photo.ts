@@ -13,6 +13,41 @@ const upload = multer({
   limits: { fileSize: 8 * 1024 * 1024 }, // 8 MB
 });
 
+// Read width/height from a JPEG buffer by walking marker segments to a
+// Start-of-Frame (SOFn) marker. Returns null on a malformed/non-JPEG.
+function readJpegDimensions(
+  buf: Buffer
+): { width: number; height: number } | null {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 3 < buf.length) {
+    if (buf[i] !== 0xff) return null;
+    const marker = buf[i + 1];
+    // RSTn (D0–D7) and TEM (01) are standalone — no length, no payload.
+    if ((marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+      i += 2;
+      continue;
+    }
+    if (i + 4 > buf.length) return null;
+    const segLen = buf.readUInt16BE(i + 2);
+    // SOFn markers: 0xC0–0xCF except DHT (C4), JPG (C8), DAC (CC).
+    if (
+      marker >= 0xc0 &&
+      marker <= 0xcf &&
+      marker !== 0xc4 &&
+      marker !== 0xc8 &&
+      marker !== 0xcc
+    ) {
+      if (i + 9 > buf.length) return null;
+      const height = buf.readUInt16BE(i + 5);
+      const width = buf.readUInt16BE(i + 7);
+      return { width, height };
+    }
+    i += 2 + segLen;
+  }
+  return null;
+}
+
 photoRouter.post(
   "/photo",
   requireAuth,
@@ -27,7 +62,10 @@ photoRouter.post(
     const filename = `${user.id}-${Date.now()}.jpg`;
     const fullPath = path.join(config.photosDir, filename);
     fs.writeFileSync(fullPath, file.buffer);
-    const photo = insertPhoto(user.id, filename);
+
+    const dims = readJpegDimensions(file.buffer);
+    const dimStr = dims ? `${dims.width}x${dims.height}` : null;
+    const photo = insertPhoto(user.id, filename, dimStr);
 
     res.render("partials/photo-thumb", { photo, canDelete: true });
   }
@@ -71,9 +109,6 @@ photoRouter.delete("/photos/:id", requireAuth, (req, res) => {
     return res.status(404).send("not found");
   }
   unlinkIfExists(path.join(config.photosDir, photo.filename));
-  if (photo.cropped_filename) {
-    unlinkIfExists(path.join(config.photosDir, photo.cropped_filename));
-  }
   deletePhoto(id);
   res.status(200).send("");
 });

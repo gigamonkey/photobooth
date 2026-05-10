@@ -20,19 +20,23 @@ db.exec(`
   );
 
   CREATE TABLE IF NOT EXISTS photos (
-    id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id   TEXT NOT NULL REFERENCES users(id),
-    filename  TEXT NOT NULL,
-    taken_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    TEXT NOT NULL REFERENCES users(id),
+    filename   TEXT NOT NULL,
+    dimensions TEXT,
+    taken_at   TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
   CREATE INDEX IF NOT EXISTS photos_user_id_idx ON photos(user_id);
 `);
 
-// Idempotent migration: add cropped_filename column if missing.
+// Idempotent migrations for upgrading older DBs.
 const photoCols = db.pragma("table_info(photos)") as { name: string }[];
-if (!photoCols.some((c) => c.name === "cropped_filename")) {
-  db.exec("ALTER TABLE photos ADD COLUMN cropped_filename TEXT");
+if (!photoCols.some((c) => c.name === "dimensions")) {
+  db.exec("ALTER TABLE photos ADD COLUMN dimensions TEXT");
+}
+if (photoCols.some((c) => c.name === "cropped_filename")) {
+  db.exec("ALTER TABLE photos DROP COLUMN cropped_filename");
 }
 
 export type UserRow = {
@@ -48,7 +52,7 @@ export type PhotoRow = {
   id: number;
   user_id: string;
   filename: string;
-  cropped_filename: string | null;
+  dimensions: string | null;
   taken_at: string;
 };
 
@@ -92,10 +96,15 @@ export function findUserByEmail(email: string): UserRow | undefined {
 }
 
 const insertPhotoStmt = db.prepare(`
-  INSERT INTO photos (user_id, filename) VALUES (?, ?) RETURNING *
+  INSERT INTO photos (user_id, filename, dimensions)
+  VALUES (?, ?, ?) RETURNING *
 `);
-export function insertPhoto(userId: string, filename: string): PhotoRow {
-  return insertPhotoStmt.get(userId, filename) as PhotoRow;
+export function insertPhoto(
+  userId: string,
+  filename: string,
+  dimensions: string | null
+): PhotoRow {
+  return insertPhotoStmt.get(userId, filename, dimensions) as PhotoRow;
 }
 
 const getPhotoStmt = db.prepare("SELECT * FROM photos WHERE id = ?");
@@ -106,13 +115,6 @@ export function getPhoto(id: number): PhotoRow | undefined {
 const deletePhotoStmt = db.prepare("DELETE FROM photos WHERE id = ?");
 export function deletePhoto(id: number): number {
   return deletePhotoStmt.run(id).changes;
-}
-
-const setCroppedFilenameStmt = db.prepare(
-  "UPDATE photos SET cropped_filename = ? WHERE id = ?"
-);
-export function setCroppedFilename(id: number, filename: string | null): void {
-  setCroppedFilenameStmt.run(filename, id);
 }
 
 const listPhotosByUserStmt = db.prepare(

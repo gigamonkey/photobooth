@@ -48,7 +48,14 @@ adminRouter.get("/download", requireAdmin, (_req, res) => {
   zip.pipe(res);
 
   const csvRows: string[] = [
-    ["user_id", "email", "preferred_name", "photo_filename", "taken_at"]
+    [
+      "user_id",
+      "email",
+      "preferred_name",
+      "photo_filename",
+      "dimensions",
+      "taken_at",
+    ]
       .map(csvEscape)
       .join(","),
   ];
@@ -62,7 +69,14 @@ adminRouter.get("/download", requireAdmin, (_req, res) => {
     const archiveName = `photos/${namePart}-${idPart}-${tsPart}.jpg`;
     zip.file(fullPath, { name: archiveName });
     csvRows.push(
-      [p.user_id, p.email, p.preferred_name, archiveName, p.taken_at]
+      [
+        p.user_id,
+        p.email,
+        p.preferred_name,
+        archiveName,
+        p.dimensions,
+        p.taken_at,
+      ]
         .map(csvEscape)
         .join(",")
     );
