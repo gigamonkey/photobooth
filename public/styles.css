@@ -227,6 +227,7 @@ input[type="text"]:focus {
 .frame-btn.star.active { color: #ffd84d; }
 .frame-btn.delete { top: 0.5rem; right: 0.5rem; }
 .frame-btn.delete:hover { background: var(--danger); }
+.frame-btn.switch-cam { bottom: 0.5rem; right: 0.5rem; font-size: 1.1rem; }
 
 .nav-btn {
   width: 44px;

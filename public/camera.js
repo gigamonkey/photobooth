@@ -24,6 +24,7 @@
   const actionIcon = document.getElementById("action-icon");
   const backBtn = document.getElementById("back-btn");
   const retryBtn = document.getElementById("retry-btn");
+  const switchCameraBtn = document.getElementById("switch-camera-btn");
   const cameraHint = document.getElementById("camera-hint");
   const errorBox = document.getElementById("camera-error");
 
@@ -59,6 +60,8 @@
   let viewW = 0, viewH = 0;
   let scale = 1, minScale = 1;
   let tx = 0, ty = 0;
+  let currentFacing = "user";
+  let hasMultipleCameras = false;
 
   // ── Error handling ─────────────────────────────────────────────────────
   function showError(msg) {
@@ -136,6 +139,10 @@
     backBtn.hidden = !(mode === "camera" && photos.length > 0 && cameraState !== "countdown");
     retryBtn.hidden = !inCameraError;
     cameraHint.hidden = !inCameraLive;
+
+    // Switch-camera button: only in camera/live state on devices with
+    // more than one camera.
+    switchCameraBtn.hidden = !(inCameraLive && hasMultipleCameras);
   }
 
   // ── Carousel navigation ────────────────────────────────────────────────
@@ -233,6 +240,17 @@
   });
 
   retryBtn.addEventListener("click", () => { startCamera(); });
+
+  switchCameraBtn.addEventListener("click", async () => {
+    switchCameraBtn.disabled = true;
+    try {
+      stopCamera();
+      currentFacing = currentFacing === "user" ? "environment" : "user";
+      await startCamera();
+    } finally {
+      switchCameraBtn.disabled = false;
+    }
+  });
 
   // ── Camera: pan / zoom / capture ───────────────────────────────────────
   function viewportRect() {
@@ -367,7 +385,7 @@
         // phones expose 4K).
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: "user",
+            facingMode: currentFacing,
             width: { ideal: 3840 },
             height: { ideal: 2160 },
           },
@@ -387,6 +405,15 @@
       video.style.width = videoW + "px";
       video.style.height = videoH + "px";
       cameraState = "live";
+      // Once permission is granted, enumerateDevices labels become available
+      // and we can tell whether the device has more than one camera.
+      if (!hasMultipleCameras) {
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const cams = devices.filter((d) => d.kind === "videoinput");
+          hasMultipleCameras = cams.length > 1;
+        } catch {}
+      }
       render();
       fitInitial();
     } catch (err) {
