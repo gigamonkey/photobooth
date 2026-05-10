@@ -109,7 +109,6 @@
   let pinch = null;
 
   function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
-  function midpoint(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 
   stage.addEventListener("pointerdown", (e) => {
     if (stage.dataset.state !== "live") return;
@@ -127,9 +126,6 @@
       pinch = {
         startDist: distance(a, b),
         startScale: scale,
-        startMid: midpoint(a, b),
-        startTx: tx,
-        startTy: ty,
       };
     }
   });
@@ -148,17 +144,12 @@
       const [a, b] = [...activePointers.values()];
       const d = distance(a, b);
       if (pinch.startDist <= 0) return;
-      const newScale = Math.min(
-        maxScale,
-        Math.max(minScale, pinch.startScale * (d / pinch.startDist))
+      // Pivot zoom on the viewport center so the framed subject stays put.
+      setScalePivot(
+        pinch.startScale * (d / pinch.startDist),
+        stageW / 2,
+        stageH / 2
       );
-      const ix = (pinch.startMid.x - pinch.startTx) / pinch.startScale;
-      const iy = (pinch.startMid.y - pinch.startTy) / pinch.startScale;
-      scale = newScale;
-      tx = pinch.startMid.x - ix * scale;
-      ty = pinch.startMid.y - iy * scale;
-      clamp();
-      applyTransform();
     }
   });
 
@@ -175,9 +166,9 @@
   stage.addEventListener("wheel", (e) => {
     if (stage.dataset.state !== "live") return;
     e.preventDefault();
-    const r = stage.getBoundingClientRect();
     const factor = Math.exp(-e.deltaY * 0.0015);
-    setScalePivot(scale * factor, e.clientX - r.left, e.clientY - r.top);
+    // Pivot zoom on the viewport center, not the cursor.
+    setScalePivot(scale * factor, stageW / 2, stageH / 2);
   }, { passive: false });
 
   zoomInBtn.addEventListener("click", () => {
