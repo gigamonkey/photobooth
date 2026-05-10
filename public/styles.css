@@ -81,19 +81,40 @@ input[type="text"]:focus {
 #camera-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 70vh;
+  max-height: 600px;
   background: #000;
   border-radius: 12px;
   overflow: hidden;
   margin: 1rem 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
 }
-#preview, #captured {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+#camera-stage:active { cursor: grabbing; }
+#preview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  max-width: none;
   display: block;
 }
-#preview { transform: scaleX(-1); }
+#camera-viewport {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 172px;
+  height: 288px;
+  margin-left: -86px;
+  margin-top: -144px;
+  border: 2px solid white;
+  outline: 2000px solid rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  box-sizing: border-box;
+}
 #countdown {
   position: absolute;
   inset: 0;
@@ -120,12 +141,12 @@ input[type="text"]:focus {
   list-style: none;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 0.5rem;
 }
 .photo-thumb {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 172 / 288;
   border-radius: 8px;
   overflow: hidden;
 }
@@ -133,6 +154,7 @@ input[type="text"]:focus {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 .photo-thumb .btn.delete {
   position: absolute;
@@ -141,67 +163,13 @@ input[type="text"]:focus {
   padding: 0.25rem 0.5rem;
   font-size: 0.75rem;
 }
-.photo-thumb-link {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.photo-thumb-link img {
-  cursor: pointer;
-}
-.photo-thumb.has-crop {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
-}
 
-.edit-page { text-align: center; }
-.edit-page h1 { text-align: left; }
-.edit-page .subtle { text-align: left; }
-
-#crop-stage {
-  position: relative;
-  width: 100%;
-  height: 70vh;
-  max-height: 600px;
-  margin: 1rem 0;
-  background: #000;
-  overflow: hidden;
-  border-radius: 12px;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  cursor: grab;
-}
-#crop-stage:active { cursor: grabbing; }
-#crop-image {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-  pointer-events: none;
-  -webkit-user-drag: none;
-  max-width: none;
-}
-#crop-viewport {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 172px;
-  height: 288px;
-  margin-left: -86px;
-  margin-top: -144px;
-  border: 2px solid white;
-  outline: 2000px solid rgba(0, 0, 0, 0.55);
-  pointer-events: none;
-  box-sizing: border-box;
-}
-
-.crop-controls {
+#camera-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: center;
-  margin: 1rem 0;
+  margin: 0.5rem 0 1rem;
 }
 
 .qr {
@@ -222,5 +190,5 @@ input[type="text"]:focus {
 
 @media (max-width: 480px) {
   main { padding: 1rem 0.75rem 3rem; }
-  #camera-stage { aspect-ratio: 3 / 4; }
+  #camera-stage { height: 60vh; }
 }

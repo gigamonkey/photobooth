@@ -48,14 +48,7 @@ adminRouter.get("/download", requireAdmin, (_req, res) => {
   zip.pipe(res);
 
   const csvRows: string[] = [
-    [
-      "user_id",
-      "email",
-      "preferred_name",
-      "photo_filename",
-      "cropped_filename",
-      "taken_at",
-    ]
+    ["user_id", "email", "preferred_name", "photo_filename", "taken_at"]
       .map(csvEscape)
       .join(","),
   ];
@@ -68,25 +61,8 @@ adminRouter.get("/download", requireAdmin, (_req, res) => {
     const tsPart = p.taken_at.replace(/[^0-9]/g, "");
     const archiveName = `photos/${namePart}-${idPart}-${tsPart}.jpg`;
     zip.file(fullPath, { name: archiveName });
-
-    let croppedArchiveName: string | null = null;
-    if (p.cropped_filename) {
-      const croppedFullPath = path.join(config.photosDir, p.cropped_filename);
-      if (fs.existsSync(croppedFullPath)) {
-        croppedArchiveName = `photos/${namePart}-${idPart}-${tsPart}-cropped.jpg`;
-        zip.file(croppedFullPath, { name: croppedArchiveName });
-      }
-    }
-
     csvRows.push(
-      [
-        p.user_id,
-        p.email,
-        p.preferred_name,
-        archiveName,
-        croppedArchiveName ?? "",
-        p.taken_at,
-      ]
+      [p.user_id, p.email, p.preferred_name, archiveName, p.taken_at]
         .map(csvEscape)
         .join(",")
     );

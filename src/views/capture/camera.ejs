@@ -6,17 +6,24 @@
 <section class="camera" id="capture-section">
   <h1>Hi, <%= preferredName %>!</h1>
   <p class="subtle"><%= email %></p>
+  <p class="subtle">
+    Drag to position. Scroll, pinch, or use &minus;/+ to zoom.
+    The bright rectangle is what gets saved.
+  </p>
 
   <div id="camera-stage" data-state="loading">
     <video id="preview" autoplay playsinline muted hidden></video>
     <canvas id="canvas" hidden></canvas>
     <div id="camera-status">Starting camera…</div>
+    <div id="camera-viewport" hidden></div>
     <div id="countdown" hidden></div>
   </div>
 
   <div id="camera-controls">
-    <button id="capture-btn" class="btn primary" hidden>Take photo</button>
-    <button id="retry-btn" class="btn primary" hidden>Try again</button>
+    <button id="zoom-out-btn" class="btn" type="button" aria-label="zoom out" hidden>&minus;</button>
+    <button id="zoom-in-btn"  class="btn" type="button" aria-label="zoom in"  hidden>+</button>
+    <button id="capture-btn"  class="btn primary" type="button" hidden>Take photo</button>
+    <button id="retry-btn"    class="btn primary" type="button" hidden>Try again</button>
   </div>
 
   <div id="camera-error" class="error" hidden></div>

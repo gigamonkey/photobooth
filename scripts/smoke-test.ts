@@ -179,15 +179,9 @@ async function run() {
     r.status === 200 && r.headers.get("content-type")?.includes("image")
   );
 
-  // ── Edit page + crop POST ───────────────────────────────────────
+  // ── Removed endpoints (edit page, crop POST) should 404 ─────────
   r = await aFetch(`${BASE}/photos/${photoId}/edit`);
-  body = await r.text();
-  check(
-    "alice: can open edit page",
-    r.status === 200 && body.includes('id="crop-stage"') && body.includes(filename)
-  );
-
-  // POST a fake "cropped" jpeg
+  check("edit page is gone (404)", r.status === 404);
   const cropFd = new FormData();
   cropFd.append(
     "photo",
@@ -198,43 +192,12 @@ async function run() {
     method: "POST",
     body: cropFd,
   });
-  const expectedCropped = filename.replace(/\.jpg$/, "-cropped.jpg");
-  check(
-    "alice: crop POST writes cropped file",
-    r.status === 200 && (await r.text()) === expectedCropped
-  );
+  check("crop POST is gone (404)", r.status === 404);
 
-  // The cropped file must be reachable via the photo URL
-  r = await aFetch(`${BASE}/photos/${expectedCropped}`);
-  check("alice: cropped photo URL serves the file", r.status === 200);
-
-  // Home gallery now uses cropped filename in the thumb src
-  r = await aFetch(`${BASE}/`);
-  body = await r.text();
-  check(
-    "alice: gallery thumb shows cropped src",
-    body.includes(`/photos/${expectedCropped}`)
-  );
-
-  // ── User B: cannot edit/crop alice's photo ──────────────────────
+  // ── User B: cannot fetch alice's photo ──────────────────────────
   const bFetch = await asUser("100000000000000000002", "bob@example.com");
   r = await bFetch(`${BASE}/photos/${filename}`);
   check("bob: cannot fetch alice's photo (404)", r.status === 404);
-
-  r = await bFetch(`${BASE}/photos/${photoId}/edit`);
-  check("bob: cannot open alice's edit page (404)", r.status === 404);
-
-  const bCropFd = new FormData();
-  bCropFd.append(
-    "photo",
-    new Blob([fakeJpeg], { type: "image/jpeg" }),
-    "cropped.jpg"
-  );
-  r = await bFetch(`${BASE}/photos/${photoId}/crop`, {
-    method: "POST",
-    body: bCropFd,
-  });
-  check("bob: cannot crop alice's photo (404)", r.status === 404);
 
   r = await bFetch(`${BASE}/photos/${photoId}`, { method: "DELETE" });
   check("bob: cannot delete alice's photo (404)", r.status === 404);
@@ -288,12 +251,6 @@ async function run() {
 
   r = await aFetch(`${BASE}/photos/${filename}`);
   check("alice: deleted photo 404s", r.status === 404);
-
-  r = await aFetch(`${BASE}/photos/${expectedCropped}`);
-  check(
-    "alice: cropped file removed when original deleted",
-    r.status === 404
-  );
 }
 
 run()

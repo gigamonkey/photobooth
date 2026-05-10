@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { config } from "../config.js";
 import { requireAuth } from "../auth.js";
-import { insertPhoto, getPhoto, deletePhoto, setCroppedFilename } from "../db.js";
+import { insertPhoto, getPhoto, deletePhoto } from "../db.js";
 
 export const photoRouter = express.Router();
 
@@ -78,45 +78,3 @@ photoRouter.delete("/photos/:id", requireAuth, (req, res) => {
   res.status(200).send("");
 });
 
-photoRouter.get("/photos/:id/edit", requireAuth, (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) return res.status(404).send("not found");
-  const photo = getPhoto(id);
-  if (!photo) return res.status(404).send("not found");
-  const user = req.user!;
-  if (photo.user_id !== user.id && user.is_admin !== 1) {
-    return res.status(404).send("not found");
-  }
-  res.render("edit", { photo });
-});
-
-photoRouter.post(
-  "/photos/:id/crop",
-  requireAuth,
-  upload.single("photo"),
-  (req, res) => {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id)) return res.status(404).send("not found");
-    const photo = getPhoto(id);
-    if (!photo) return res.status(404).send("not found");
-    const user = req.user!;
-    if (photo.user_id !== user.id && user.is_admin !== 1) {
-      return res.status(404).send("not found");
-    }
-    const file = req.file;
-    if (!file) return res.status(400).send("missing photo file");
-    if (!file.mimetype.startsWith("image/jpeg")) {
-      return res.status(400).send("photo must be image/jpeg");
-    }
-    // base.jpg → base-cropped.jpg, matching the user's request:
-    // <userId>-<timestamp>-cropped.jpg
-    const base = photo.filename.replace(/\.jpg$/, "");
-    const croppedFilename = `${base}-cropped.jpg`;
-    fs.writeFileSync(
-      path.join(config.photosDir, croppedFilename),
-      file.buffer
-    );
-    setCroppedFilename(id, croppedFilename);
-    res.status(200).send(croppedFilename);
-  }
-);
