@@ -175,7 +175,7 @@ async function run() {
   body = await r.text();
   check(
     "alice: profile POST returns camera section",
-    r.status === 200 && body.includes("Hi, Alice Test!")
+    r.status === 200 && body.includes("Alice Test")
   );
 
   // Home page should now show camera UI

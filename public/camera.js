@@ -11,12 +11,15 @@
   const retryBtn = document.getElementById("retry-btn");
   const errorBox = document.getElementById("camera-error");
 
-  const VIEW_W = 172;
-  const VIEW_H = 288;
+  // Saved-image (canvas) dimensions. Independent of the on-screen viewport
+  // size — the stage and viewport may be rendered larger via CSS scale.
+  const OUTPUT_W = 172;
+  const OUTPUT_H = 288;
 
   let stream = null;
   let videoW = 0, videoH = 0;
   let stageW = 0, stageH = 0;
+  let viewW = 0, viewH = 0;
   let scale = 1, minScale = 1;
   const maxScale = 8;
   let tx = 0, ty = 0;
@@ -45,10 +48,10 @@
 
   function viewportRect() {
     return {
-      x: (stageW - VIEW_W) / 2,
-      y: (stageH - VIEW_H) / 2,
-      w: VIEW_W,
-      h: VIEW_H,
+      x: (stageW - viewW) / 2,
+      y: (stageH - viewH) / 2,
+      w: viewW,
+      h: viewH,
     };
   }
 
@@ -69,13 +72,16 @@
   }
 
   function recomputeStageSize() {
-    const r = stage.getBoundingClientRect();
-    stageW = r.width;
-    stageH = r.height;
+    const sr = stage.getBoundingClientRect();
+    stageW = sr.width;
+    stageH = sr.height;
+    const vr = viewport.getBoundingClientRect();
+    viewW = vr.width;
+    viewH = vr.height;
   }
 
   function recomputeMinScale() {
-    minScale = Math.max(VIEW_W / videoW, VIEW_H / videoH);
+    minScale = Math.max(viewW / videoW, viewH / videoH);
   }
 
   function fitInitial() {
@@ -193,8 +199,11 @@
       // Size the video element to its natural size; CSS transform scales it.
       video.style.width = videoW + "px";
       video.style.height = videoH + "px";
-      fitInitial();
+      // setState first so the viewport is visible before we measure it;
+      // fitInitial runs synchronously after, so the user only sees the
+      // final transform.
       setState("live");
+      fitInitial();
     } catch (err) {
       const msg =
         err && err.name === "NotAllowedError"
@@ -242,10 +251,10 @@
       const srcW = vp.w / scale;
       const srcH = vp.h / scale;
 
-      canvas.width = VIEW_W;
-      canvas.height = VIEW_H;
+      canvas.width = OUTPUT_W;
+      canvas.height = OUTPUT_H;
       const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, srcX, srcY, srcW, srcH, 0, 0, VIEW_W, VIEW_H);
+      ctx.drawImage(video, srcX, srcY, srcW, srcH, 0, 0, OUTPUT_W, OUTPUT_H);
 
       const blob = await new Promise((resolve) =>
         canvas.toBlob(resolve, "image/jpeg", 0.92)

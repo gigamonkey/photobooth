@@ -8,6 +8,11 @@
   --border: #262a31;
   --image-width: 172px;
   --image-height: 288px;
+  --display-scale: 2;
+  /* Reserved vertical space for heading, hint, capture button, and page
+     padding. The stage will shrink (preserving aspect ratio) if the
+     viewport can't fit both this chrome and the display-scale size. */
+  --camera-chrome-space: 14rem;
 }
 
 * { box-sizing: border-box; }
@@ -82,9 +87,16 @@ input[type="text"]:focus {
 
 #camera-stage {
   position: relative;
-  width: var(--image-width);
-  height: var(--image-height);
-  max-height: 600px;
+  /* Width and height are computed from the same three constraints so they
+     stay in the --image-width : --image-height ratio. (We don't use
+     aspect-ratio because var() lengths can't appear directly in a <ratio>.) */
+  --stage-width: min(
+    calc(var(--image-width) * var(--display-scale)),
+    calc((100svh - var(--camera-chrome-space)) * var(--image-width) / var(--image-height)),
+    calc(100vw - 2rem)
+  );
+  width: var(--stage-width);
+  height: calc(var(--stage-width) * var(--image-height) / var(--image-width));
   background: #000;
   border-radius: 6px;
   overflow: hidden;
@@ -106,12 +118,7 @@ input[type="text"]:focus {
 }
 #camera-viewport {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--image-width);
-  height: var(--image-height);
-  margin-left: -86px;
-  margin-top: -144px;
+  inset: 0;
   border: 2px solid white;
   outline: 2000px solid rgba(0, 0, 0, 0.55);
   pointer-events: none;
@@ -242,5 +249,4 @@ input[type="text"]:focus {
 
 @media (max-width: 480px) {
   main { padding: 1rem 0.75rem 3rem; }
-  #camera-stage { height: 60vh; }
 }
