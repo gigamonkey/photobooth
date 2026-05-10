@@ -18,6 +18,12 @@ fs.mkdirSync(config.photosDir, { recursive: true });
 
 const app = express();
 
+// Fly's edge terminates TLS and forwards HTTP to the container, so Express
+// needs to honor X-Forwarded-Proto for req.secure to be true. Without this,
+// express-session refuses to set the secure session cookie and the OAuth
+// flow loses its state token between the redirect to Google and the callback.
+app.set("trust proxy", 1);
+
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
