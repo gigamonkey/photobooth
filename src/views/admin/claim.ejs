@@ -1,0 +1,21 @@
+<%- include('../partials/header', { title: 'Photobooth — Admin' }) %>
+
+<section class="admin-claim">
+  <h1 class="page-title">Admin access</h1>
+  <p>Enter the admin password to enable admin features for your account.</p>
+  <form action="/admin/claim" method="post">
+    <input
+      type="password"
+      name="password"
+      placeholder="Password"
+      autofocus
+      required
+    />
+    <button type="submit" class="btn primary">Submit</button>
+  </form>
+  <% if (typeof error !== 'undefined' && error) { %>
+    <p class="error">Incorrect password.</p>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

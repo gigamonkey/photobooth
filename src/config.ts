@@ -19,6 +19,10 @@ export const config = {
     clientId: process.env.GOOGLE_CLIENT_ID ?? "",
     clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
   },
+  // Optional. If set, a signed-in user who visits /admin can enter this
+  // password to promote themselves to admin. Useful for bootstrapping the
+  // first admin on a fresh deployment. Leave empty to disable the flow.
+  adminPassword: process.env.ADMIN_PASSWORD ?? "",
   isProduction: process.env.NODE_ENV === "production",
   required,
 };

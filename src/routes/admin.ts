@@ -2,6 +2,7 @@ import express from "express";
 import archiver from "archiver";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { requireAdmin } from "../auth.js";
 import { db } from "../db.js";
 import { config } from "../config.js";
@@ -18,13 +19,45 @@ function csvEscape(value: string | null | undefined): string {
   return s;
 }
 
-adminRouter.get("/", requireAdmin, (_req, res) => {
+function passwordsMatch(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const aBuf = Buffer.from(a);
+  const bBuf = Buffer.from(b);
+  if (aBuf.length !== bBuf.length) return false;
+  return crypto.timingSafeEqual(aBuf, bBuf);
+}
+
+function renderAdminIndex(res: express.Response) {
   const users = db.listAllUsersWithPhotoCounts().map((u) => ({
     ...u,
     photos: db.listPhotosByUser({ user_id: u.id }),
   }));
   const totalPhotos = users.reduce((sum, u) => sum + u.photo_count, 0);
   res.render("admin/index", { users, totalPhotos });
+}
+
+adminRouter.get("/", (req, res) => {
+  // Hide /admin from anonymous visitors entirely.
+  if (!req.isAuthenticated()) return res.status(404).send("not found");
+  const user = req.user!;
+  if (user.is_admin === 1) return renderAdminIndex(res);
+  // Signed in but not admin: offer the bootstrap claim form if a password
+  // is configured; otherwise behave like before (hidden / 404).
+  if (!config.adminPassword) return res.status(404).send("not found");
+  res.render("admin/claim", { error: false });
+});
+
+adminRouter.post("/claim", (req, res) => {
+  if (!req.isAuthenticated()) return res.status(404).send("not found");
+  const user = req.user!;
+  if (user.is_admin === 1) return res.redirect("/admin");
+  if (!config.adminPassword) return res.status(404).send("not found");
+  const password = (req.body?.password ?? "").toString();
+  if (!passwordsMatch(password, config.adminPassword)) {
+    return res.status(401).render("admin/claim", { error: true });
+  }
+  db.setAdmin({ id: user.id, is_admin: 1 });
+  res.redirect("/admin");
 });
 
 adminRouter.get("/download", requireAdmin, (_req, res) => {

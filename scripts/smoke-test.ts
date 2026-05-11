@@ -111,6 +111,7 @@ const child = spawn("npx", ["tsx", patchedEntry], {
     SESSION_SECRET: "smoke-test-secret",
     GOOGLE_CLIENT_ID: "",
     GOOGLE_CLIENT_SECRET: "",
+    ADMIN_PASSWORD: "test-admin-secret",
   },
   stdio: ["ignore", "pipe", "pipe"],
 });
@@ -318,11 +319,42 @@ async function run() {
     manifest.includes(",true,")
   );
 
-  // ── Non-admin can't access /admin ───────────────────────────────
+  // ── Non-admin /admin shows the password-claim form ──────────────
   r = await aFetch(`${BASE}/admin`);
-  check("alice: /admin returns 404", r.status === 404);
+  body = await r.text();
+  check(
+    "alice: /admin shows password claim form when not admin",
+    r.status === 200 && body.includes('name="password"')
+  );
   r = await aFetch(`${BASE}/admin/download`);
-  check("alice: /admin/download returns 404", r.status === 404);
+  check("alice: /admin/download still 404 for non-admin", r.status === 404);
+
+  // Wrong password rejected
+  r = await aFetch(`${BASE}/admin/claim`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "password=wrong",
+  });
+  check("alice: wrong admin password rejected (401)", r.status === 401);
+
+  // Correct password promotes Alice to admin
+  r = await aFetch(`${BASE}/admin/claim`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "password=test-admin-secret",
+  });
+  check(
+    "alice: correct admin password promotes (302 redirect)",
+    r.status === 302
+  );
+
+  // Now /admin renders the actual admin page for Alice
+  r = await aFetch(`${BASE}/admin`);
+  body = await r.text();
+  check(
+    "alice: sees admin page after promotion",
+    r.status === 200 && body.includes("Download all")
+  );
 
   // ── QR ──────────────────────────────────────────────────────────
   r = await fetch(`${BASE}/qr`);
