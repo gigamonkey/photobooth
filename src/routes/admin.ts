@@ -47,6 +47,14 @@ adminRouter.get("/", (req, res) => {
   res.render("admin/claim", { error: false });
 });
 
+adminRouter.get("/users/:userId", requireAdmin, (req, res) => {
+  const userId = req.params.userId;
+  const user = db.getUser({ id: userId });
+  if (!user) return res.status(404).send("not found");
+  const photos = db.listPhotosByUser({ user_id: userId });
+  res.render("admin/user", { user, photos });
+});
+
 adminRouter.post("/claim", (req, res) => {
   if (!req.isAuthenticated()) return res.status(404).send("not found");
   const user = req.user!;

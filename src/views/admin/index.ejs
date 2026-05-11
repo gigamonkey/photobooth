@@ -13,9 +13,13 @@
 
   <% for (const user of users) { %>
     <article class="user-block">
-      <h2><%= user.preferred_name || '(no name)' %></h2>
+      <h2>
+        <a href="/admin/users/<%= user.id %>" class="user-link">
+          <%= user.preferred_name || '(no name)' %>
+        </a>
+      </h2>
       <p class="subtle">
-        <%= user.email %>
+        <a href="/admin/users/<%= user.id %>" class="user-link"><%= user.email %></a>
         <% if (user.is_admin) { %> &middot; admin<% } %>
         &middot; <%= user.photo_count %> photo<%= user.photo_count === 1 ? '' : 's' %>
       </p>

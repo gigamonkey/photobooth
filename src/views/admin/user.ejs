@@ -1,0 +1,42 @@
+<%- include('../partials/header', { title: 'Photobooth — ' + (user.preferred_name || user.email) }) %>
+
+<section class="admin-user">
+  <div id="user-bar">
+    <a href="/admin" class="btn link">
+      <i class="bi bi-chevron-left" aria-hidden="true"></i> Back to admin
+    </a>
+    <form action="/auth/logout" method="post" class="inline">
+      <button type="submit" class="btn link">Sign out</button>
+    </form>
+  </div>
+
+  <h1 class="page-title"><%= user.preferred_name || '(no name)' %></h1>
+  <p class="subtle center">
+    <%= user.email %>
+    &middot; <%= photos.length %> photo<%= photos.length === 1 ? '' : 's' %>
+  </p>
+
+  <% if (photos.length === 0) { %>
+    <p class="center">No photos yet.</p>
+  <% } else { %>
+    <div id="frame-row">
+      <button id="prev-btn" class="nav-btn" type="button" aria-label="previous photo" hidden>
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </button>
+      <div id="frame">
+        <img id="carousel-image" alt="user photo" />
+      </div>
+      <button id="next-btn" class="nav-btn" type="button" aria-label="next photo" hidden>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </button>
+    </div>
+    <p class="subtle center">
+      <span id="position">1</span> / <%= photos.length %>
+    </p>
+  <% } %>
+</section>
+
+<script id="photos-data" type="application/json"><%- JSON.stringify(photos) %></script>
+<script src="/admin-carousel.js" defer></script>
+
+<%- include('../partials/footer') %>

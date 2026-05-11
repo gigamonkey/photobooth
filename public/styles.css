@@ -206,6 +206,26 @@ input[type="text"]:focus {
   -webkit-user-drag: none;
 }
 
+.center { text-align: center; }
+
+.admin-user #frame {
+  /* Drop the display-scale ceiling so the frame fills the available
+     viewport rather than being capped at 2x the captured 172x288. */
+  --stage-width: min(
+    calc((100svh - 12rem) * var(--image-width) / var(--image-height)),
+    calc(100vw - 8rem)
+  );
+}
+
+.user-link {
+  color: inherit;
+  text-decoration: none;
+}
+.user-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
 .frame-btn {
   position: absolute;
   width: 36px;

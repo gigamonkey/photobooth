@@ -293,6 +293,24 @@ async function run() {
     "admin: page lists all users",
     body.includes("alice@example.com") && body.includes("bob@example.com")
   );
+  check(
+    "admin: user names/emails link to per-user pages",
+    body.includes('href="/admin/users/100000000000000000001"')
+  );
+
+  // Admin can view alice's per-user carousel page
+  r = await adminFetch(`${BASE}/admin/users/100000000000000000001`);
+  body = await r.text();
+  check(
+    "admin: per-user page renders carousel",
+    r.status === 200 &&
+      body.includes('id="carousel-image"') &&
+      body.includes(filename)
+  );
+
+  // Non-admin can't see per-user page
+  r = await bFetch(`${BASE}/admin/users/100000000000000000001`);
+  check("bob: per-user admin page 404 for non-admin", r.status === 404);
 
   r = await adminFetch(`${BASE}/admin/download`);
   check(
