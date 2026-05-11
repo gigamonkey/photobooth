@@ -384,6 +384,10 @@ input[type="text"]:focus {
 
 .qr {
   text-align: center;
+
+  p.subtle a {
+    color: white;
+  }
 }
 .qr-frame {
   background: white;
