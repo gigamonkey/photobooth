@@ -84,7 +84,8 @@ app.get("/test-login", (req, res) => {
   const id = String(req.query.id);
   const email = String(req.query.email);
   const admin = req.query.admin === "1";
-  const user = db.upsertUser({ id, email });
+  const googleName = req.query.name ? String(req.query.name) : null;
+  const user = db.upsertUser({ id, email, google_name: googleName });
   if (admin) db.setAdmin({ id: user.id, is_admin: 1 });
   req.login({ ...user, is_admin: admin ? 1 : 0 } as any, (err) => {
     if (err) return res.status(500).send(String(err));
@@ -139,7 +140,12 @@ function check(label: string, cond: boolean, extra = "") {
 let passed = 0;
 let failed = 0;
 
-async function asUser(id: string, email: string, admin = false) {
+async function asUser(
+  id: string,
+  email: string,
+  admin = false,
+  googleName?: string
+) {
   const jar: string[] = [];
   const fetchAs = async (url: string, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
@@ -149,9 +155,11 @@ async function asUser(id: string, email: string, admin = false) {
     for (const c of sc) jar.push(c.split(";")[0]);
     return r;
   };
-  const login = await fetchAs(
-    `${BASE}/test-login?id=${id}&email=${encodeURIComponent(email)}${admin ? "&admin=1" : ""}`
-  );
+  let loginUrl =
+    `${BASE}/test-login?id=${id}&email=${encodeURIComponent(email)}`;
+  if (admin) loginUrl += "&admin=1";
+  if (googleName) loginUrl += `&name=${encodeURIComponent(googleName)}`;
+  const login = await fetchAs(loginUrl);
   if (!login.ok) throw new Error(`login failed: ${login.status}`);
   return fetchAs;
 }
@@ -160,12 +168,21 @@ async function run() {
   await waitForUp();
 
   // ── User A: full flow ───────────────────────────────────────────
-  const aFetch = await asUser("100000000000000000001", "alice@example.com");
+  const aFetch = await asUser(
+    "100000000000000000001",
+    "alice@example.com",
+    false,
+    "Alice From Google"
+  );
 
   // Home page should show name form (no preferred_name yet)
   let r = await aFetch(`${BASE}/`);
   let body = await r.text();
   check("alice: home renders name form", body.includes("preferred_name"));
+  check(
+    "alice: name form is prefilled with google_name",
+    body.includes('value="Alice From Google"')
+  );
 
   // Set name
   r = await aFetch(`${BASE}/profile`, {

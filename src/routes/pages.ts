@@ -26,7 +26,7 @@ pagesRouter.get("/", (req, res) => {
   if (!user.preferred_name) {
     return res.render("capture/name-form", {
       email: user.email,
-      preferredName: user.preferred_name,
+      preferredName: user.preferred_name ?? user.google_name ?? "",
     });
   }
   const photos = db.listPhotosByUser({ user_id: user.id });

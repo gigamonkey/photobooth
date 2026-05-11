@@ -12,6 +12,7 @@ const sqlDir = path.join(__dirname, "sql");
 export type UserRow = {
   id: string;
   email: string;
+  google_name: string | null;
   preferred_name: string | null;
   is_admin: number;
   created_at: string;
@@ -39,7 +40,11 @@ export type RunResult = { changes: number; lastInsertRowid: number | bigint };
 export interface Queries {
   getUser(args: { id: string }): UserRow | undefined;
   findUserByEmail(args: { email: string }): UserRow | undefined;
-  upsertUser(args: { id: string; email: string }): UserRow;
+  upsertUser(args: {
+    id: string;
+    email: string;
+    google_name: string | null;
+  }): UserRow;
   setPreferredName(args: { id: string; preferred_name: string }): RunResult;
   setAdmin(args: { id: string; is_admin: number }): number;
 
@@ -74,6 +79,13 @@ if (!photoCols.includes("dimensions")) {
 }
 if (photoCols.includes("cropped_filename")) {
   base.db.exec("ALTER TABLE photos DROP COLUMN cropped_filename");
+}
+
+const userCols = (
+  base.db.pragma("table_info(users)") as { name: string }[]
+).map((c) => c.name);
+if (!userCols.includes("google_name")) {
+  base.db.exec("ALTER TABLE users ADD COLUMN google_name TEXT");
 }
 
 base.addQueries(path.join(sqlDir, "queries.sql"));

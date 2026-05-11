@@ -36,7 +36,12 @@ if (config.google.clientId && config.google.clientSecret) {
         if (!email) {
           return done(new Error("Google account did not return an email"));
         }
-        const user = db.upsertUser({ id: profile.id, email });
+        const googleName = profile.displayName || null;
+        const user = db.upsertUser({
+          id: profile.id,
+          email,
+          google_name: googleName,
+        });
         done(null, user);
       }
     )

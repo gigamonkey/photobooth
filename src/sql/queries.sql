@@ -5,10 +5,11 @@ select * from users where id = $id
 select * from users where email = $email
 
 -- :name upsertUser :get
-insert into users (id, email)
-values ($id, $email)
+insert into users (id, email, google_name)
+values ($id, $email, $google_name)
 on conflict(id) do update set
   email = excluded.email,
+  google_name = coalesce(excluded.google_name, users.google_name),
   updated_at = datetime('now')
 returning *
 
