@@ -6,7 +6,7 @@ primary_region = "sjc"
 [env]
   DATA_DIR = "/data"
   PORT = "8080"
-  PUBLIC_URL = "https://bhs-photobooth.fly.dev"
+  PUBLIC_URL = "https://photobooth.gigamonkeys.com"
   NODE_ENV = "production"
 
 [http_service]
