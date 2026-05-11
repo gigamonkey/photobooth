@@ -275,7 +275,14 @@
   }
 
   function applyTransform() {
-    video.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    // Mirror the live preview only when the front camera is active (so a
+    // selfie feels like a mirror). Capture draws from the un-mirrored video
+    // element, so saved photos are not flipped.
+    const mirror = currentFacing === "user";
+    const base = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    video.style.transform = mirror
+      ? `${base} translate(${videoW}px, 0) scaleX(-1)`
+      : base;
   }
 
   function recomputeStageSize() {
@@ -453,7 +460,15 @@
       await runCountdown();
 
       const vp = viewportRect();
-      const srcX = (vp.x - tx) / scale;
+      // The live preview is mirrored when the front camera is active, but
+      // the underlying video pixels are un-mirrored. Flip srcX around the
+      // video width so we capture the source pixels visible in the
+      // mirrored preview, then mirror the canvas so the saved jpeg matches
+      // the preview's left/right too (WYSIWYG).
+      const mirrored = currentFacing === "user";
+      const srcX = mirrored
+        ? videoW - (vp.x + vp.w - tx) / scale
+        : (vp.x - tx) / scale;
       const srcY = (vp.y - ty) / scale;
       const srcW = vp.w / scale;
       const srcH = vp.h / scale;
@@ -464,6 +479,10 @@
       canvas.width = outW;
       canvas.height = outH;
       const ctx = canvas.getContext("2d");
+      if (mirrored) {
+        ctx.translate(outW, 0);
+        ctx.scale(-1, 1);
+      }
       ctx.drawImage(video, srcX, srcY, srcW, srcH, 0, 0, outW, outH);
 
       const blob = await new Promise((resolve) =>
