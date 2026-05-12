@@ -13,6 +13,14 @@
      padding. The stage will shrink (preserving aspect ratio) if the
      viewport can't fit both this chrome and the display-scale size. */
   --camera-chrome-space: 14rem;
+  /* svh is the small-viewport-height unit (mobile URL-bar-aware). It's only
+     supported on iOS Safari 15.4+, so fall back to 100vh and let the
+     @supports rule below upgrade it where available. Without this fallback
+     an unknown unit invalidates any min()/calc() it appears in. */
+  --view-h: 100vh;
+}
+@supports (height: 100svh) {
+  :root { --view-h: 100svh; }
 }
 
 * { box-sizing: border-box; }
@@ -172,7 +180,7 @@ input[type="text"]:focus {
      aspect-ratio because var() lengths can't appear directly in a <ratio>.) */
   --stage-width: min(
     calc(var(--image-width) * var(--display-scale)),
-    calc((100svh - var(--camera-chrome-space)) * var(--image-width) / var(--image-height)),
+    calc((var(--view-h) - var(--camera-chrome-space)) * var(--image-width) / var(--image-height)),
     calc(100vw - 5rem)
   );
   width: var(--stage-width);
@@ -212,7 +220,7 @@ input[type="text"]:focus {
   /* Drop the display-scale ceiling so the frame fills the available
      viewport rather than being capped at 2x the captured 172x288. */
   --stage-width: min(
-    calc((100svh - 12rem) * var(--image-width) / var(--image-height)),
+    calc((var(--view-h) - 12rem) * var(--image-width) / var(--image-height)),
     calc(100vw - 8rem)
   );
 }
