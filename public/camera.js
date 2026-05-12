@@ -86,6 +86,10 @@
     const inCameraLoad = mode === "camera" && cameraState === "loading";
     const inCameraLive = mode === "camera" && (cameraState === "live" || cameraState === "countdown");
     const inCameraError = mode === "camera" && cameraState === "error";
+    // iOS WebKit (and therefore Chrome on iOS) refuses to play media on
+    // display:none video elements. Keep the <video> in the layout during
+    // the loading state too — the status overlay covers it visually.
+    const videoNeedsLayout = inCameraLoad || inCameraLive;
 
     // Carousel pieces
     const p = isCarousel ? currentPhoto() : null;
@@ -116,7 +120,7 @@
     nextBtn.hidden = !showNav;
 
     // Camera pieces
-    video.hidden = !inCameraLive;
+    video.hidden = !videoNeedsLayout;
     viewport.hidden = !inCameraLive;
     cameraStatus.hidden = !inCameraLoad;
     countdown.hidden = !(mode === "camera" && cameraState === "countdown");
