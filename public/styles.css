@@ -33,7 +33,11 @@ html, body {
   color: var(--fg);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   min-height: 100vh;
+  /* Guard against any element bullying the document wider than the viewport
+     (which makes iOS auto-zoom-out the whole page). */
+  overflow-x: hidden;
 }
+html { -webkit-text-size-adjust: 100%; }
 
 main {
   max-width: 720px;
@@ -181,7 +185,9 @@ input[type="text"]:focus {
   --stage-width: min(
     calc(var(--image-width) * var(--display-scale)),
     calc((var(--view-h) - var(--camera-chrome-space)) * var(--image-width) / var(--image-height)),
-    calc(100vw - 5rem)
+    /* Leave room for both nav-btns, both row gaps, and main's horizontal
+       padding so the flex row never overflows the viewport. */
+    calc(100vw - 8rem)
   );
   width: var(--stage-width);
   height: calc(var(--stage-width) * var(--image-height) / var(--image-width));
