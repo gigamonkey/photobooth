@@ -1,0 +1,33 @@
+<%- include('../partials/header', { title: 'Photobooth — Debug logs' }) %>
+
+<section class="admin-debug">
+  <div id="user-bar">
+    <a href="/admin" class="btn link">
+      <i class="bi bi-chevron-left" aria-hidden="true"></i> Back to admin
+    </a>
+    <form action="/auth/logout" method="post" class="inline">
+      <button type="submit" class="btn link">Sign out</button>
+    </form>
+  </div>
+
+  <h1 class="page-title">Debug logs</h1>
+  <p class="subtle center">Most recent <%= logs.length %> entries.</p>
+
+  <% if (logs.length === 0) { %>
+    <p class="center">No entries yet.</p>
+  <% } else { %>
+    <ul class="debug-list">
+      <% for (const log of logs) { %>
+        <li class="debug-entry">
+          <div class="debug-meta">
+            <strong><%= log.preferred_name || log.google_name || log.email || '(anonymous)' %></strong>
+            <span class="subtle"><%= log.created_at %> UTC</span>
+          </div>
+          <pre class="debug-data"><%= log.pretty %></pre>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

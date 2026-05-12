@@ -23,3 +23,12 @@ CREATE TABLE IF NOT EXISTS current_photos (
   photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
   set_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS debug_logs (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    TEXT,
+  data       TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS debug_logs_user_id_idx ON debug_logs(user_id);
+CREATE INDEX IF NOT EXISTS debug_logs_created_at_idx ON debug_logs(created_at);

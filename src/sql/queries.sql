@@ -58,6 +58,16 @@ on conflict(user_id) do update set
 -- :name clearCurrentPhoto :changes
 delete from current_photos where user_id = $user_id
 
+-- :name insertDebugLog :run
+insert into debug_logs (user_id, data) values ($user_id, $data)
+
+-- :name listRecentDebugLogs :all
+select dl.*, u.email, u.preferred_name, u.google_name
+from debug_logs dl
+left join users u on u.id = dl.user_id
+order by dl.created_at desc
+limit $limit
+
 -- :name listAllUsersWithPhotoCounts :all
 select u.*, count(p.id) as photo_count
 from users u

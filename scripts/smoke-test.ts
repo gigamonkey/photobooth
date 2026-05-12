@@ -68,6 +68,7 @@ import { pagesRouter } from "./src/routes/pages.js";
 import { profileRouter } from "./src/routes/profile.js";
 import { photoRouter } from "./src/routes/photo.js";
 import { adminRouter } from "./src/routes/admin.js";
+import { debugRouter } from "./src/routes/debug.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 fs.mkdirSync(config.photosDir, { recursive: true });
@@ -95,6 +96,7 @@ app.get("/test-login", (req, res) => {
 
 app.use("/auth", authRouter);
 app.use("/admin", adminRouter);
+app.use("/", debugRouter);
 app.use("/", profileRouter);
 app.use("/", photoRouter);
 app.use("/", pagesRouter);
@@ -328,6 +330,37 @@ async function run() {
   // Non-admin can't see per-user page
   r = await bFetch(`${BASE}/admin/users/100000000000000000001`);
   check("bob: per-user admin page 404 for non-admin", r.status === 404);
+
+  // ── Debug logging ───────────────────────────────────────────────
+  r = await aFetch(`${BASE}/debug`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userAgent: "smoke-test", innerWidth: 375 }),
+  });
+  check("debug POST returns 204", r.status === 204);
+
+  // Anonymous (no session) can also log
+  r = await fetch(`${BASE}/debug`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ anon: true }),
+  });
+  check("debug POST works without session", r.status === 204);
+
+  // Non-admin can't see /admin/debug
+  r = await bFetch(`${BASE}/admin/debug`);
+  check("bob: /admin/debug 404 for non-admin", r.status === 404);
+
+  // Admin can view logs and sees what was just inserted
+  r = await adminFetch(`${BASE}/admin/debug`);
+  body = await r.text();
+  check(
+    "admin: /admin/debug renders entries",
+    r.status === 200 &&
+      body.includes("smoke-test") &&
+      body.includes("anon") &&
+      body.includes("true")
+  );
 
   r = await adminFetch(`${BASE}/admin/download`);
   check(

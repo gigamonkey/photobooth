@@ -11,6 +11,7 @@ import { pagesRouter } from "./routes/pages.js";
 import { profileRouter } from "./routes/profile.js";
 import { photoRouter } from "./routes/photo.js";
 import { adminRouter } from "./routes/admin.js";
+import { debugRouter } from "./routes/debug.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -38,6 +39,7 @@ app.get("/healthz", (_req, res) => {
 
 app.use("/auth", authRouter);
 app.use("/admin", adminRouter);
+app.use("/", debugRouter);
 app.use("/", profileRouter);
 app.use("/", photoRouter);
 app.use("/", pagesRouter);

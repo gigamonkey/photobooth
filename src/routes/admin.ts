@@ -47,6 +47,20 @@ adminRouter.get("/", (req, res) => {
   res.render("admin/claim", { error: false });
 });
 
+adminRouter.get("/debug", requireAdmin, (_req, res) => {
+  const rows = db.listRecentDebugLogs({ limit: 200 });
+  const logs = rows.map((r) => {
+    let parsed: unknown = null;
+    try {
+      parsed = JSON.parse(r.data);
+    } catch {
+      parsed = r.data;
+    }
+    return { ...r, pretty: JSON.stringify(parsed, null, 2) };
+  });
+  res.render("admin/debug", { logs });
+});
+
 adminRouter.get("/users/:userId", requireAdmin, (req, res) => {
   const userId = req.params.userId;
   const user = db.getUser({ id: userId });

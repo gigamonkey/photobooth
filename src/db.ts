@@ -66,6 +66,20 @@ export interface Queries {
   getCurrentPhoto(args: { user_id: string }): CurrentPhotoRow | undefined;
   setCurrentPhoto(args: { user_id: string; photo_id: number }): RunResult;
   clearCurrentPhoto(args: { user_id: string }): number;
+
+  insertDebugLog(args: {
+    user_id: string | null;
+    data: string;
+  }): RunResult;
+  listRecentDebugLogs(args: { limit: number }): {
+    id: number;
+    user_id: string | null;
+    data: string;
+    created_at: string;
+    email: string | null;
+    preferred_name: string | null;
+    google_name: string | null;
+  }[];
 }
 
 const base = new DB(config.dbPath, path.join(sqlDir, "schema.sql"));

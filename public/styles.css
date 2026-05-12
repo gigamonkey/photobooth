@@ -240,6 +240,31 @@ input[type="text"]:focus {
   text-decoration: underline;
 }
 
+.debug-list { list-style: none; padding: 0; }
+.debug-entry {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+}
+.debug-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.debug-data {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.8rem;
+  background: #1a1f26;
+  padding: 0.5rem;
+  border-radius: 4px;
+  margin: 0;
+  overflow-x: auto;
+}
+
 .frame-btn {
   position: absolute;
   width: 36px;
